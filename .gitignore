@@ -1,0 +1,17 @@
+# Segredos
+.env
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Editores
+.vs/
+.vscode/
+.idea/

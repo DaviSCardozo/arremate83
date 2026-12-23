@@ -1,0 +1,25 @@
+# A API e o front entram neste arquivo nas próximas etapas.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?crie o arquivo .env a partir do .env.example}
+      POSTGRES_USER: ${POSTGRES_USER:?crie o arquivo .env a partir do .env.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?crie o arquivo .env a partir do .env.example}
+    ports:
+      # Porta fora do padrão para não disputar com um PostgreSQL já instalado.
+      - "${POSTGRES_PORT:-54320}:5432"
+    volumes:
+      # Tudo o que estiver em ./db roda na primeira subida, em ordem alfabética.
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - dados_db:/var/lib/postgresql/data
+    healthcheck:
+      # Durante a carga inicial o banco só atende por socket local. Checar pela rede
+      # garante que ele só fique "healthy" depois que os scripts terminarem.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dados_db:
