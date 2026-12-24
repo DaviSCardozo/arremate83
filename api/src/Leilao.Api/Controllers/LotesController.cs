@@ -15,8 +15,15 @@ public sealed record NovoLoteRequisicao(
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Encerramento <= Abertura)
-            yield return new ValidationResult("O encerramento deve ser depois da abertura.", [nameof(Encerramento)]);
+        // O banco grava microssegundos: uma diferença menor viraria datas iguais.
+        if (Encerramento - Abertura < TimeSpan.FromSeconds(1))
+            yield return new ValidationResult(
+                "O encerramento deve ser pelo menos 1 segundo depois da abertura.", [nameof(Encerramento)]);
+
+        // O PostgreSQL não aceita o caractere nulo em texto.
+        if (Titulo.Contains('\0') || Descricao?.Contains('\0') == true)
+            yield return new ValidationResult(
+                "O texto não pode conter o caractere nulo.", [nameof(Titulo), nameof(Descricao)]);
     }
 }
 

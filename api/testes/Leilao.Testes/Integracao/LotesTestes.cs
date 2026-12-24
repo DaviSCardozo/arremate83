@@ -36,6 +36,9 @@ public class LotesTestes(ApiFixture api)
     [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":1,"incrementoMinimo":0,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
     [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-02T10:00:00Z","encerramento":"2030-01-01T10:00:00Z"}""")]
     [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":1,"incrementoMinimo":1}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"a\u0000b","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"x","descricao":"\u0000","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-01T10:00:00.0000000Z","encerramento":"2030-01-01T10:00:00.0000001Z"}""")]
     [InlineData("isto não é JSON")]
     public async Task Recusa_lote_malformado(string corpo)
     {

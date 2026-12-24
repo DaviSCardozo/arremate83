@@ -24,7 +24,11 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+// Pedido recusado pelo servidor (corpo grande demais, por exemplo) não é erro interno.
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = erro => erro is BadHttpRequestException recusado ? recusado.StatusCode : 500,
+});
 app.UseStatusCodePages();
 
 // Documentação da API em /swagger.
