@@ -1,0 +1,29 @@
+import { useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { listarArrematantes } from './api'
+import type { Selecao } from './componentes'
+import { useConsulta } from './ganchos'
+import { ListaDeLotes } from './ListaDeLotes'
+
+const CHAVE = 'arremate83.arrematante'
+
+export function App() {
+  const { dados, erro } = useConsulta('arrematantes', listarArrematantes, true)
+  const [escolhido, setEscolhido] = useState(() => localStorage.getItem(CHAVE) ?? '')
+  const selecao: Selecao = {
+    arrematantes: dados ?? [],
+    arrematante: dados?.find((a) => String(a.id) === escolhido),
+    escolher: (id) => {
+      localStorage.setItem(CHAVE, id)
+      setEscolhido(id)
+    },
+    falhou: erro != null,
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<ListaDeLotes selecao={selecao} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
