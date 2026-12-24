@@ -4,6 +4,7 @@ import { listarArrematantes } from './api'
 import type { Selecao } from './componentes'
 import { useConsulta } from './ganchos'
 import { ListaDeLotes } from './ListaDeLotes'
+import { SalaDisputa } from './SalaDisputa'
 
 const CHAVE = 'arremate83.arrematante'
 
@@ -23,6 +24,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<ListaDeLotes selecao={selecao} />} />
+      <Route path="/lotes/:id" element={<SalaDisputa selecao={selecao} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
