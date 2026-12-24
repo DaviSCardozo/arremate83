@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Net.Http.Json;
 using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
@@ -66,6 +68,44 @@ public sealed class ApiFixture : IAsyncLifetime
             RETURNING id
             """,
             new { tipo, abreEm, encerraEm });
+    }
+
+    public Task<HttpResponseMessage> DarLanceAsync(long loteId, long arrematanteId, decimal valor) =>
+        Cliente.PostAsJsonAsync($"/lotes/{loteId}/lances", new { arrematanteId, valor });
+
+    /// <summary>
+    /// Trava o lote, envia os lances pela API, espera todos ficarem presos na trava e só então solta.
+    /// </summary>
+    public async Task<HttpResponseMessage[]> EnfileirarAsync(
+        long loteId,
+        IReadOnlyCollection<(long Arrematante, decimal Valor)> lances,
+        Func<Task>? antesDeSoltar = null)
+    {
+        await using var conexao = await Banco.OpenConnectionAsync();
+        await using var trava = await conexao.BeginTransactionAsync();
+        await conexao.ExecuteAsync("SELECT 1 FROM lotes WHERE id = @loteId FOR UPDATE", new { loteId }, trava);
+
+        var pedidos = lances.Select(l => DarLanceAsync(loteId, l.Arrematante, l.Valor)).ToArray();
+        await EsperarNaFilaAsync(lances.Count);
+        if (antesDeSoltar is not null) await antesDeSoltar();
+
+        await trava.CommitAsync();
+        return await Task.WhenAll(pedidos);
+    }
+
+    private async Task EsperarNaFilaAsync(int quantidade)
+    {
+        await using var conexao = await Banco.OpenConnectionAsync();
+        var relogio = Stopwatch.StartNew();
+        long naFila;
+        while ((naFila = await conexao.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"))
+            < quantidade)
+        {
+            if (relogio.Elapsed > TimeSpan.FromSeconds(20))
+                throw new TimeoutException($"Só {naFila} de {quantidade} lances entraram na fila.");
+            await Task.Delay(20);
+        }
     }
 
     private async Task ExecutarNoServidorAsync(string sql)
