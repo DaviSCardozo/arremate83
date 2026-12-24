@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Sem dependências: as regras não conhecem banco nem HTTP. -->
+</Project>
