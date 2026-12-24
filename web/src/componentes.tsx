@@ -25,8 +25,11 @@ export function Cabecalho({ arrematantes, arrematante, escolher, falhou, voltar,
         )}
         <Link to="/" className={`items-center gap-2 text-xl font-bold ${naSala ? 'hidden sm:flex' : 'flex'}`}>
           <Gavel aria-hidden className="size-6 text-brand-gold" />
-          <span>
+          <span className="leading-none">
             Arremate<span className="text-brand-gold">83</span>
+            <span className="mt-1 block text-[10px] font-normal tracking-widest text-text-secondary uppercase">
+              Leilões online
+            </span>
           </span>
         </Link>
         {lote && (
@@ -107,7 +110,9 @@ export function Cronometro({ lote, nomeDe, grande }: { lote: Lote; nomeDe: (id: 
   return (
     <span
       role="timer"
-      className={`inline-block rounded-lg px-3 py-1 text-sm font-semibold tabular-nums ${urgente ? 'bg-status-urgent' : 'bg-status-neutral'} ${grande ? 'text-center' : ''}`}
+      className={`inline-block rounded-lg px-3 py-1 text-sm font-semibold tabular-nums ${
+        !urgente ? 'bg-status-neutral' : grande ? 'bg-status-urgent/30' : 'bg-status-urgent'
+      } ${grande ? `border text-center ${urgente ? 'border-red-500' : 'border-transparent'}` : ''}`}
     >
       {rotulo && <span className={grande ? 'block text-xs font-normal' : ''}>{rotulo} </span>}
       <span className={grande && rotulo ? 'text-lg' : ''}>{texto}</span>

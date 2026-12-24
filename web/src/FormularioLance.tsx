@@ -1,3 +1,4 @@
+import { Gavel } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { darLance, ErroApi, type Arrematante, type LanceAceito, type Lote } from './api'
 import { centavos, contagem, dataHora, escreverValor, lerValor, reais, somarIncrementos } from './util'
@@ -130,14 +131,22 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
       >
         {aviso && <p className="text-sm text-text-secondary">{aviso}</p>}
         <fieldset disabled={!aberto} className="min-w-0 space-y-1.5">
+          <p className="flex flex-wrap justify-between gap-x-2 text-sm">
+            <span className="text-text-secondary">Incremento rápido</span>
+            <span className="font-semibold text-brand-gold tabular-nums">Próximo: {reais(minimo)}</span>
+          </p>
           <div className="grid grid-cols-3 gap-2">
             {[0, 1, 4].map((vezes) => {
               const sugestao = somarIncrementos(minimo, lote.incrementoMinimo, vezes)
+              const escolhido = valor !== null && centavos(valor) === centavos(sugestao)
               return (
                 <button
                   key={vezes}
                   type="button"
-                  className="botao-secundario min-w-0 px-0.5! text-xs tabular-nums sm:text-sm"
+                  aria-pressed={escolhido}
+                  className={`botao-secundario min-w-0 px-0.5! text-xs tabular-nums sm:text-sm ${
+                    escolhido ? 'border-brand-gold! bg-brand-gold/15! text-brand-gold!' : ''
+                  }`}
                   onClick={() => preencher(escreverValor(sugestao))}
                 >
                   {/* Espaço comum: em tela estreita o "R$" desce para outra linha. */}
@@ -147,7 +156,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
             })}
           </div>
           <label htmlFor="valor" className="block text-sm text-text-secondary">
-            Valor do lance (mínimo {reais(minimo)})
+            Valor do lance <span className="sr-only">(mínimo {reais(minimo)})</span>
           </label>
           <input
             id="valor"
@@ -163,7 +172,8 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
         <div id="erros-do-lance" role="alert" className="text-sm font-semibold text-red-300">
           {erroDoCampo || erroDaApi}
         </div>
-        <button type="submit" disabled={!aberto || liderando} className="botao-primario w-full tabular-nums">
+        <button type="submit" disabled={!aberto || liderando} className="botao-primario flex w-full items-center justify-center gap-2 tabular-nums">
+          <Gavel aria-hidden className="size-5 shrink-0" />
           {valor === null ? 'DAR LANCE' : `DAR LANCE DE ${reais(valor)}`}
         </button>
         <p className="text-center text-xs text-text-muted">Confirmação obrigatória antes de registrar o lance</p>

@@ -86,31 +86,32 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <h2 className="text-xl font-bold">Lotes em leilão</h2>
           {Object.entries(FILTROS).map(([nome, { rotulo, opcoes }]) => (
-            <fieldset key={nome}>
-              <legend className="mb-1 text-sm text-text-muted">{rotulo}</legend>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(opcoes).map(([valor, texto]) => {
-                  const ativo = (filtros.get(nome) ?? '') === valor
-                  return (
-                    <button
-                      key={valor}
-                      type="button"
-                      aria-pressed={ativo}
-                      onClick={() => filtrar(nome, valor)}
-                      className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${
-                        ativo
-                          ? 'border-brand-gold bg-brand-gold text-canvas'
-                          : 'border-border-subtle bg-surface-hover hover:border-brand-gold'
-                      }`}
-                    >
-                      {texto}
-                    </button>
-                  )
-                })}
-              </div>
-            </fieldset>
+            <div key={nome} role="group" aria-labelledby={`filtro-${nome}`} className="flex flex-wrap items-center gap-2">
+              <span id={`filtro-${nome}`} className="text-sm text-text-muted">
+                {rotulo}
+              </span>
+              {Object.entries(opcoes).map(([valor, texto]) => {
+                const ativo = (filtros.get(nome) ?? '') === valor
+                return (
+                  <button
+                    key={valor}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => filtrar(nome, valor)}
+                    className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${
+                      ativo
+                        ? 'border-brand-gold bg-brand-gold/10 text-brand-gold'
+                        : 'border-border-subtle bg-surface hover:border-brand-gold'
+                    }`}
+                  >
+                    {texto}
+                  </button>
+                )
+              })}
+            </div>
           ))}
         </div>
 
@@ -163,7 +164,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
                   <SeloSituacao lote={lote} />
                   <SeloHoje lote={lote} />
                 </div>
-                <h2 className="font-semibold break-words">{lote.titulo}</h2>
+                <h3 className="font-semibold break-words">{lote.titulo}</h3>
                 {!contagem(lote).correndo && <Cronometro lote={lote} nomeDe={nomeDe} />}
                 <div className="mt-auto w-full space-y-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">

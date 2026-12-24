@@ -16,7 +16,7 @@ test('carrega, filtra pela URL e mostra a lista vazia', async () => {
   const pessoa = userEvent.setup()
 
   expect(screen.getByText('Carregando lotes')).toBeTruthy()
-  expect(await screen.findByRole('heading', { level: 2, name: 'Casa em Santos' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 3, name: 'Casa em Santos' })).toBeTruthy()
   // Sem lances é "Valor inicial"; com lances, "Lance atual" e o ágio.
   expect(screen.getAllByText('Valor inicial').length).toBeGreaterThan(0)
   expect(screen.getByText('Lance atual:')).toBeTruthy()
