@@ -1,5 +1,6 @@
 -- Arremate 83: seis consultas de negócio.
--- Rodar: docker compose exec -T db psql -U leilao -d arremate83 < consultas.sql
+-- Rodar no bash:    docker compose exec -T db psql -U leilao -d arremate83 < consultas.sql
+-- No PowerShell:    Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arremate83
 -- A view lotes_resumo calcula situação, maior lance, líder e quantidade de lances.
 
 -- 1. Lotes abertos, do encerramento mais próximo ao mais distante.
@@ -37,20 +38,25 @@ ORDER BY agio_percentual DESC, titulo;
 -- 5. Suspeitos: a mesma pessoa com 5 ou mais lances no mesmo lote em menos de 1 minuto.
 -- Janela deslizante: compara cada lance com o 4º anterior da mesma pessoa no lote, então
 -- pega a rajada que atravessa a virada do minuto. Exatamente 60 segundos não conta.
+-- Uma linha por pessoa e lote, com os 5 lances mais rápidos dela.
 WITH janelas AS (
     SELECT lote_id, arrematante_id, data_hora AS fim,
            lag(data_hora, 4) OVER (PARTITION BY arrematante_id, lote_id ORDER BY data_hora) AS inicio
     FROM lances
+),
+mais_rapidas AS (
+    SELECT DISTINCT ON (arrematante_id, lote_id) *
+    FROM janelas
+    WHERE fim - inicio < interval '1 minute'
+    ORDER BY arrematante_id, lote_id, fim - inicio, fim
 )
 SELECT l.titulo, a.nome,
-       (min(j.inicio) AT TIME ZONE 'America/Sao_Paulo')::timestamp(0) AS primeiro_lance,
-       (max(j.fim) AT TIME ZONE 'America/Sao_Paulo')::timestamp(0) AS ultimo_lance,
-       min(j.fim - j.inicio) AS cinco_lances_em
-FROM janelas j
+       (j.inicio AT TIME ZONE 'America/Sao_Paulo')::timestamp(0) AS primeiro_lance,
+       (j.fim AT TIME ZONE 'America/Sao_Paulo')::timestamp(0) AS ultimo_lance,
+       j.fim - j.inicio AS cinco_lances_em
+FROM mais_rapidas j
 JOIN lotes l ON l.id = j.lote_id
 JOIN arrematantes a ON a.id = j.arrematante_id
-WHERE j.fim - j.inicio < interval '1 minute'
-GROUP BY l.id, l.titulo, a.id, a.nome
 ORDER BY primeiro_lance;
 
 -- 6. Valor médio arrematado por tipo e mês do encerramento, no horário de São Paulo.

@@ -8,7 +8,7 @@
 | `uq_lances_lote_valor (lote_id, valor)` | Impede dois lances iguais no lote e acha o maior lance lendo o índice de trás para frente. |
 | `ix_lances_lote_data (lote_id, data_hora DESC)` | Histórico do lote e contagem de lances. |
 | `ix_lances_arrematante_lote_data (arrematante_id, lote_id, data_hora)` | Consulta de suspeitos: já entrega as linhas na ordem da janela. Também cobre a chave estrangeira. |
-| `ix_lotes_encerramento (encerramento)` | Ordenação da lista de lotes pelo encerramento. |
+| `ix_lotes_encerramento (encerramento)` | Ordenação da lista de lotes da API pelo encerramento. |
 | `uq_arrematantes_documento`, `uq_arrematantes_email` | Unicidade de documento e de e-mail (sem diferenciar maiúsculas). |
 
 ### Por que `tipo` não tem índice
@@ -27,16 +27,16 @@ execução, com os dados já em memória.
 
 | Volume | Páginas de `lances` | Plano | Páginas lidas | Tempo |
 |---|---|---|---|---|
-| Carga: 96 lances | 1 | `Seq Scan` (escolhido) | 1 | 0,116 ms |
-| Carga: 96 lances | 1 | `Index Scan` em `ix_lances_lote_data` (com `enable_seqscan = off`) | 2 | 0,100 ms |
-| 300.096 lances | 2.501 | `Bitmap Index Scan` em `ix_lances_lote_data` (escolhido) | 4 | 0,096 ms |
-| 300.096 lances | 2.501 | `Parallel Seq Scan` (índices desligados) | 2.545 | 19,071 ms |
+| Carga: 96 lances | 1 | `Seq Scan` (escolhido) | 1 | 0,106 ms |
+| Carga: 96 lances | 1 | `Index Scan` em `ix_lances_lote_data` (com `enable_seqscan = off`) | 2 | 0,130 ms |
+| 300.096 lances | 2.501 | `Bitmap Index Scan` em `ix_lances_lote_data` (escolhido) | 4 | 0,112 ms |
+| 300.096 lances | 2.501 | `Parallel Seq Scan` (índices desligados) | 2.545 | 17,819 ms |
 
 ### Por que o índice é ignorado na tabela pequena
 
 Os 96 lances cabem em uma página. Ler essa página e filtrar é o mínimo possível; pelo índice seriam duas, a do índice
 e a da tabela. O PostgreSQL escolhe pelo custo estimado, que foi 2,39 sem o índice e 8,77 com ele. A diferença de
-tempo medida, de milésimos de milissegundo, é ruído. Com 2.501 páginas a conta se inverte.
+tempo medida, de centésimos de milissegundo, é do tamanho da variação entre execuções. Com 2.501 páginas a conta se inverte.
 
 O lote 6 é da carga: tem 10 lances, gravados juntos. Um lote com os lances espalhados pela tabela leria mais páginas.
 
@@ -44,12 +44,14 @@ O lote 6 é da carga: tem 10 lances, gravados juntos. Um lote com os lances espa
 
 | Consulta | Índice usado | Tempo |
 |---|---|---|
-| Maior lance do lote (caminho do lance) | `uq_lances_lote_valor` | 0,061 ms |
-| Suspeitos (consulta 5) | `ix_lances_arrematante_lote_data`, sem tocar na tabela | 248,656 ms |
-| Lotes abertos, pela view | `ix_lotes_encerramento` para ordenar, mais os dois índices de lance | 74,244 ms |
+| Maior lance do lote (caminho do lance, uma execução) | `uq_lances_lote_valor` | 0,061 ms |
+| Suspeitos (consulta 5) | `ix_lances_arrematante_lote_data`, sem ler a tabela `lances` | 260,584 ms |
+| Lotes abertos (consulta 1) | `uq_lances_lote_valor` e `ix_lances_lote_data` | 79,514 ms |
+| Lista de lotes da API, sem filtro | `ix_lotes_encerramento` para ordenar, mais os dois de lance | 81,956 ms |
 
-Na lista de lotes o índice de encerramento só ordena. O filtro por situação é calculado na view, linha a linha, então
-não usa índice. A consulta 5 lê todos os lances por natureza: o índice evita a ordenação, não a leitura.
+O filtro por situação é calculado na view, linha a linha, então não usa índice. Na consulta 1 o PostgreSQL leu a
+tabela `lotes` inteira e ordenou depois, sem usar `ix_lotes_encerramento`. A consulta 5 lê todos os lances por
+natureza: o índice evita a ordenação, não a leitura.
 
 ## Como o volume foi gerado
 
