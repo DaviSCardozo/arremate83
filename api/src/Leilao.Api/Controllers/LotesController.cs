@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Leilao.Dados;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,8 +11,8 @@ public sealed record NovoLoteRequisicao(
     string? Descricao,
     [ValorMonetario] decimal ValorInicial,
     [ValorMonetario] decimal IncrementoMinimo,
-    [Required] DateTimeOffset? Abertura,
-    [Required] DateTimeOffset? Encerramento) : IValidatableObject
+    [Required][property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Abertura,
+    [Required][property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Encerramento) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -19,6 +20,10 @@ public sealed record NovoLoteRequisicao(
         if (Encerramento - Abertura < TimeSpan.FromSeconds(1))
             yield return new ValidationResult(
                 "O encerramento deve ser pelo menos 1 segundo depois da abertura.", [nameof(Encerramento)]);
+
+        if (Encerramento <= DateTimeOffset.UtcNow)
+            yield return new ValidationResult(
+                "O encerramento deve estar no futuro.", [nameof(Encerramento)]);
 
         // O PostgreSQL não aceita o caractere nulo em texto.
         if (Titulo.Contains('\0') || Descricao?.Contains('\0') == true)

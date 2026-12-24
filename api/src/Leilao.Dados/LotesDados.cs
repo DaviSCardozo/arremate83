@@ -1,4 +1,5 @@
 using Dapper;
+using Leilao.Dominio;
 using Npgsql;
 
 namespace Leilao.Dados;
@@ -28,6 +29,10 @@ public sealed record LoteResumo
     public long? LiderId { get; init; }
     public long QuantidadeLances { get; init; }
     public DateTimeOffset HoraServidor { get; init; }
+
+    public decimal LanceMinimo => RegrasDeLance.LanceMinimo(
+        new Lote(ValorInicial, IncrementoMinimo, Abertura, Encerramento),
+        MaiorLance is { } valor ? new Dominio.MaiorLance(LiderId!.Value, valor) : null);
 }
 
 public sealed class LotesDados(NpgsqlDataSource banco)

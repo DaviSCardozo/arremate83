@@ -48,6 +48,58 @@ public class LotesTestes(ApiFixture api)
         await ApiFixture.ConferirErroAsync(resposta, HttpStatusCode.BadRequest, "EntradaInvalida");
     }
 
+    [Theory]
+    [InlineData("abertura", "2030-01-01T10:00:00", "2030-01-02T10:00:00Z")]
+    [InlineData("encerramento", "2030-01-01T10:00:00-03:00", "2030-01-02T10:00:00")]
+    public async Task Recusa_data_sem_fuso_e_diz_como_informar(string campo, string abertura, string encerramento)
+    {
+        var problema = await ApiFixture.ConferirErroAsync(
+            await CriarPelaApiAsync(abertura, encerramento), HttpStatusCode.BadRequest, "EntradaInvalida");
+
+        Assert.Contains("2026-12-31T18:00:00-03:00",
+            problema.GetProperty("errors").GetProperty($"$.{campo}")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Recusa_encerramento_que_ja_passou()
+    {
+        var problema = await ApiFixture.ConferirErroAsync(
+            await CriarPelaApiAsync("2020-01-01T10:00:00Z", "2020-01-02T10:00:00Z"),
+            HttpStatusCode.BadRequest, "EntradaInvalida");
+
+        Assert.Contains("futuro", problema.GetProperty("errors").GetProperty("Encerramento")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Informa_o_lance_minimo_na_lista_e_no_detalhe()
+    {
+        var lote = await api.CriarLoteAsync();
+        async Task Confere(decimal esperado)
+        {
+            var detalhe = await api.Cliente.GetFromJsonAsync<JsonElement>($"/lotes/{lote}");
+            var lista = await api.Cliente.GetFromJsonAsync<JsonElement>("/lotes");
+            var naLista = lista.EnumerateArray().Single(l => l.GetProperty("id").GetInt64() == lote);
+            Assert.Equal(esperado, detalhe.GetProperty("lanceMinimo").GetDecimal());
+            Assert.Equal(esperado, naLista.GetProperty("lanceMinimo").GetDecimal());
+        }
+
+        await Confere(30_000);
+        var resposta = await api.DarLanceAsync(lote, await api.CriarArrematanteAsync(), 30_000);
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        await Confere(30_500);
+    }
+
+    private Task<HttpResponseMessage> CriarPelaApiAsync(string abertura, string encerramento) =>
+        api.Cliente.PostAsJsonAsync("/lotes", new
+        {
+            tipo = "VEICULO",
+            titulo = "Sedan",
+            valorInicial = 1,
+            incrementoMinimo = 1,
+            abertura,
+            encerramento,
+        });
+
     [Fact]
     public async Task Calcula_a_situacao_e_filtra_por_ela_e_pelo_tipo()
     {
