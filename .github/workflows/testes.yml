@@ -14,3 +14,6 @@ jobs:
       # A senha do exemplo serve: o banco do CI é descartado no fim da execução.
       - run: cp .env.example .env
       - run: docker compose run --rm --build testes-api
+      - run: docker compose run --rm --build testes-web
+      # Confere os tipos e gera o build de produção do front.
+      - run: docker compose build web
