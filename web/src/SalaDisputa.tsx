@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { ErroApi, listarLances, obterLote } from './api'
 import { Cabecalho, Cronometro, Imagem, SeloHoje, type Selecao } from './componentes'
+import { FormularioLance } from './FormularioLance'
 import { useConsulta, useRelogio } from './ganchos'
 import { agio, contagem, dataHora, NOME_DO_TIPO, reais } from './util'
 
@@ -140,6 +141,13 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
           </p>
         </div>
 
+        <FormularioLance
+          key={lote.id}
+          lote={lote}
+          arrematante={selecao.arrematante}
+          atualizar={atualizar}
+          className="-mx-4 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:mx-0"
+        />
       </main>
     </>
   )

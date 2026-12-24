@@ -1,0 +1,247 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { darLance, ErroApi, type Arrematante, type LanceAceito, type Lote } from './api'
+import { centavos, contagem, dataHora, escreverValor, lanceMinimo, lerValor, reais, somarIncrementos } from './util'
+
+interface Propriedades {
+  lote: Lote
+  arrematante: Arrematante | undefined
+  atualizar: () => Promise<void>
+  className?: string
+}
+
+const FALTA_ARREMATANTE = 'Escolha quem vai dar o lance antes de continuar.'
+
+type Pedido = { arrematante: Arrematante; valor: number }
+
+// A decisão é sempre pelo "codigo" do Problem Details, nunca pelo texto.
+function mensagemDoErro(erro: unknown) {
+  const codigo = erro instanceof ErroApi ? erro.codigo : ''
+  switch (codigo) {
+    case 'SuperadoPorOutroLance':
+      return 'Outro lance entrou antes do seu.'
+    case 'ValorAbaixoDoMinimo':
+      return 'O valor está abaixo do lance mínimo.'
+    case 'JaTemOMaiorLance':
+      return 'O maior lance já é seu.'
+    case 'LoteEncerrado':
+      return 'O lote já encerrou.'
+    case 'LoteAindaNaoAberto':
+      return 'O lote ainda não abriu.'
+    case 'LoteNaoEncontrado':
+      return 'Lote não encontrado.'
+    case 'ArrematanteNaoEncontrado':
+      return 'Arrematante não encontrado. Escolha outro.'
+    case 'EntradaInvalida':
+    case 'RequisicaoRecusada':
+      return 'O lance foi recusado. Confira o valor.'
+    default:
+      // Falha de rede ou erro 500: não dá para saber se o lance entrou.
+      return 'Não foi possível confirmar se o lance foi registrado. Seu valor foi mantido: confira o histórico antes de tentar de novo.'
+  }
+}
+
+export function FormularioLance({ lote, arrematante, atualizar, className = '' }: Propriedades) {
+  const [texto, setTexto] = useState('')
+  const [erroDoValor, setErroDoValor] = useState('')
+  const [erroDaApi, setErroDaApi] = useState('')
+  const [pedido, setPedido] = useState<Pedido | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [recibo, setRecibo] = useState<(LanceAceito & { nome: string }) | null>(null)
+  const quadroDoRecibo = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (recibo) quadroDoRecibo.current?.focus()
+  }, [recibo])
+
+  const minimo = lanceMinimo(lote)
+  const valor = lerValor(texto)
+  const { zerado } = contagem(lote)
+  const aberto = lote.situacao === 'ABERTO' && !zerado
+  const liderando = arrematante !== undefined && arrematante.id === lote.liderId
+
+  const erroDoCampo = erroDoValor === FALTA_ARREMATANTE && arrematante ? '' : erroDoValor
+
+  let aviso = ''
+  if (lote.situacao === 'AGENDADO') aviso = 'Os lances começam na abertura do lote.'
+  else if (lote.situacao !== 'ABERTO') aviso = 'O lote já encerrou.'
+  else if (zerado) aviso = 'Verificando resultado. Aguarde.'
+  else if (!arrematante) aviso = 'Escolha em "Dar lances como" quem vai ofertar.'
+  else if (liderando) aviso = 'O maior lance já é seu. Aguarde outro lance para ofertar de novo.'
+
+  function preencher(novo: string) {
+    setTexto(novo)
+    setErroDoValor('')
+    setErroDaApi('')
+  }
+
+  function revisar(evento: FormEvent) {
+    evento.preventDefault()
+    setErroDaApi('')
+    if (!aberto || liderando) return
+    if (!arrematante) return setErroDoValor(FALTA_ARREMATANTE)
+    if (valor === null) return setErroDoValor('Digite um valor em reais, como 30500 ou 30.500,00.')
+    if (centavos(valor) < centavos(minimo)) return setErroDoValor(`O lance mínimo é ${reais(minimo)}.`)
+    setErroDoValor('')
+    setRecibo(null)
+    setPedido({ arrematante, valor })
+  }
+
+  async function confirmar() {
+    if (!pedido) return
+    setEnviando(true)
+    try {
+      const aceito = await darLance(lote.id, pedido.arrematante.id, pedido.valor)
+      setTexto('')
+      setRecibo({ ...aceito, nome: pedido.arrematante.nome })
+    } catch (erro) {
+      const porValor =
+        erro instanceof ErroApi && ['SuperadoPorOutroLance', 'ValorAbaixoDoMinimo'].includes(erro.codigo)
+      let mensagem = mensagemDoErro(erro)
+      // Só preenche o campo: o novo lance sempre depende de outra confirmação da pessoa.
+      if (porValor && erro.lanceMinimo !== undefined) {
+        setTexto(escreverValor(erro.lanceMinimo))
+        mensagem += ` Novo lance mínimo: ${reais(erro.lanceMinimo)}. Confira e confirme de novo.`
+      }
+      setErroDaApi(mensagem)
+    }
+    setPedido(null)
+    setEnviando(false)
+    void atualizar()
+  }
+
+  return (
+    <div
+      className={`z-10 space-y-2 ${aberto ? 'sticky bottom-0 max-h-[75dvh] overflow-y-auto lg:static lg:max-h-none' : ''} ${className}`}
+    >
+      {recibo && (
+        <div ref={quadroDoRecibo} tabIndex={-1} role="status" className="rounded-xl bg-status-success p-3 text-sm">
+          <p className="font-bold">Lance registrado</p>
+          <p className="tabular-nums">
+            Lance nº {recibo.id}, {reais(recibo.valor)}, de {recibo.nome}, em {dataHora(recibo.dataHora)}.
+          </p>
+        </div>
+      )}
+
+      <form
+        onSubmit={revisar}
+        noValidate
+        aria-label="Dar lance"
+        className="space-y-1.5 border-t-2 border-brand-gold bg-surface px-4 py-2 lg:rounded-xl lg:border lg:border-border-subtle lg:p-4"
+      >
+        {aviso && <p className="text-sm text-text-secondary">{aviso}</p>}
+        <fieldset disabled={!aberto} className="min-w-0 space-y-1.5">
+          <div className="grid grid-cols-3 gap-2">
+            {[0, 1, 4].map((vezes) => {
+              const sugestao = somarIncrementos(minimo, lote.incrementoMinimo, vezes)
+              return (
+                <button
+                  key={vezes}
+                  type="button"
+                  className="botao-secundario min-w-0 px-0.5! text-xs tabular-nums sm:text-sm"
+                  onClick={() => preencher(escreverValor(sugestao))}
+                >
+                  {/* Espaço comum: em tela estreita o "R$" desce para outra linha. */}
+                  {reais(sugestao).replace(/\s/, ' ')}
+                </button>
+              )
+            })}
+          </div>
+          <label htmlFor="valor" className="block text-sm text-text-secondary">
+            Valor do lance (mínimo {reais(minimo)})
+          </label>
+          <input
+            id="valor"
+            inputMode="decimal"
+            autoComplete="off"
+            value={texto}
+            onChange={(e) => preencher(e.target.value)}
+            aria-invalid={erroDoCampo !== ''}
+            aria-describedby="erros-do-lance"
+            className="min-h-11 w-full rounded-lg border border-border-subtle bg-canvas px-3 tabular-nums disabled:opacity-50"
+          />
+        </fieldset>
+        <div id="erros-do-lance" role="alert" className="text-sm font-semibold text-red-300">
+          {erroDoCampo || erroDaApi}
+        </div>
+        <button type="submit" disabled={!aberto || liderando} className="botao-primario w-full tabular-nums">
+          {valor === null ? 'DAR LANCE' : `DAR LANCE DE ${reais(valor)}`}
+        </button>
+        <p className="text-center text-xs text-text-muted">Confirmação obrigatória antes de registrar o lance</p>
+      </form>
+
+      {pedido && (
+        <Confirmacao
+          titulo={lote.titulo}
+          pedido={pedido}
+          minimo={minimo}
+          enviando={enviando}
+          cancelar={() => setPedido(null)}
+          confirmar={confirmar}
+        />
+      )}
+    </div>
+  )
+}
+
+function Confirmacao({ titulo, pedido, minimo, enviando, cancelar, confirmar }: {
+  titulo: string
+  pedido: Pedido
+  minimo: number
+  enviando: boolean
+  cancelar: () => void
+  confirmar: () => void
+}) {
+  const janela = useRef<HTMLDialogElement>(null)
+
+  // <dialog> modal: o navegador prende o foco, fecha com Esc e devolve o foco no close().
+  // De layout: o close() precisa rodar antes de o React tirar a janela da página.
+  useLayoutEffect(() => {
+    const atual = janela.current!
+    atual.showModal()
+    return () => atual.close()
+  }, [])
+
+  return (
+    <dialog
+      ref={janela}
+      aria-labelledby="titulo-confirmacao"
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!enviando) cancelar()
+      }}
+      // Com Esc repetido o navegador fecha mesmo assim; durante o envio a janela volta.
+      onClose={(e) => {
+        const atual = e.currentTarget
+        if (atual.open || !atual.isConnected) return
+        if (enviando) atual.showModal()
+        else cancelar()
+      }}
+      className="cartao m-auto w-[min(28rem,calc(100%-2rem))] space-y-3 p-5 text-text-primary backdrop:bg-black/70"
+    >
+      <h2 id="titulo-confirmacao" className="text-lg font-bold">
+        Confirmar lance
+      </h2>
+      <dl className="space-y-1 break-words">
+        <dt className="text-xs text-text-muted">Lote</dt>
+        <dd>{titulo}</dd>
+        <dt className="text-xs text-text-muted">Arrematante</dt>
+        <dd>{pedido.arrematante.nome}</dd>
+        <dt className="text-xs text-text-muted">Valor do lance</dt>
+        <dd className="text-2xl font-bold text-brand-gold tabular-nums">{reais(pedido.valor)}</dd>
+      </dl>
+      {centavos(pedido.valor) * 2 > centavos(minimo) * 3 && (
+        <p className="rounded-lg border border-brand-gold p-3 text-sm">
+          Atenção: este valor passa de 1,5 vez o lance mínimo ({reais(minimo)}). Confira se não há erro de digitação.
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className="botao-secundario" onClick={cancelar} disabled={enviando}>
+          Cancelar
+        </button>
+        <button type="button" className="botao-primario" onClick={confirmar} disabled={enviando}>
+          {enviando ? 'Enviando...' : 'Confirmar lance'}
+        </button>
+      </div>
+    </dialog>
+  )
+}
