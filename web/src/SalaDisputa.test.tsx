@@ -1,0 +1,82 @@
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { abrir, resposta, umLote } from './apoio-testes'
+import { lerValor } from './util'
+
+test('lê valores em reais e recusa formatos ambíguos', () => {
+  expect(lerValor('30.500,50')).toBe(30500.5)
+  expect(lerValor('R$ 1000')).toBe(1000)
+  for (const invalido of ['', 'abc', '30.5', '10,005', '-5', '1e3']) expect(lerValor(invalido)).toBeNull()
+})
+
+test('valida o mínimo, exige confirmação e mostra o recibo', async () => {
+  const envios: unknown[] = []
+  let responderEnvio = () => {}
+  abrir('/lotes/7', (url, opcoes) => {
+    if (opcoes?.method === 'POST') {
+      envios.push(JSON.parse(String(opcoes.body)))
+      // O valor difere do digitado de propósito: o recibo mostra o que a API devolveu.
+      return new Promise<Response>((resolver) => {
+        responderEnvio = () => resolver(resposta({ id: 321, valor: 1600.01, dataHora: '2026-01-02T15:04:05Z' }, 201))
+      })
+    }
+    return resposta(url.pathname.endsWith('/lances') ? [] : umLote())
+  })
+  const pessoa = userEvent.setup()
+  const campo = await screen.findByLabelText(/Valor do lance/)
+  const enviar = screen.getByRole('button', { name: /^DAR LANCE/ })
+
+  // Sem arrematante escolhido, ninguém é selecionado por conta própria.
+  await pessoa.type(campo, '1000')
+  await pessoa.click(enviar)
+  expect(screen.getByRole('alert').textContent).toContain('Escolha quem vai dar o lance')
+  await pessoa.selectOptions(screen.getByLabelText('Dar lances como:'), '1')
+  expect(screen.getByRole('alert').textContent).toBe('')
+  expect(campo.getAttribute('aria-invalid')).toBe('false')
+
+  await pessoa.clear(campo)
+  await pessoa.type(campo, '999,99')
+  await pessoa.click(enviar)
+  expect(screen.getByRole('alert').textContent).toMatch(/O lance mínimo é R\$\s1\.000,00/)
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  // Os três atalhos: mínimo, mínimo + 1 e mínimo + 4 incrementos.
+  expect(screen.getByRole('button', { name: /^R\$\s1\.000,00$/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^R\$\s1\.100,00$/ })).toBeTruthy()
+  await pessoa.click(screen.getByRole('button', { name: /^R\$\s1\.400,00$/ }))
+  await pessoa.click(enviar)
+  expect(within(screen.getByRole('dialog')).queryByText(/1,5 vez/)).toBeNull()
+  await pessoa.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+  await pessoa.clear(campo)
+  await pessoa.type(campo, '1600')
+  await pessoa.click(enviar)
+  expect(within(screen.getByRole('dialog')).getByText(/1,5 vez/)).toBeTruthy()
+  expect(envios).toEqual([])
+
+  await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
+  const enviando = screen.getByRole('button', { name: 'Enviando...' })
+  expect(enviando).toHaveProperty('disabled', true)
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveProperty('disabled', true)
+  await pessoa.click(enviando)
+
+  // Fechamento forçado pelo navegador (Esc repetido): a janela volta enquanto envia.
+  const janela = screen.getByRole<HTMLDialogElement>('dialog')
+  janela.open = false
+  fireEvent(janela, new Event('close'))
+  expect(janela.open).toBe(true)
+
+  await act(async () => responderEnvio())
+  expect((await screen.findByText(/Lance nº 321/)).textContent).toMatch(/R\$\s1\.600,01.*02\/01\/2026.*12:04:05/)
+  expect(envios).toEqual([{ arrematanteId: 1, valor: 1600 }])
+})
+
+test('lote agendado mostra quando abre e desabilita o formulário', async () => {
+  const abertura = new Date(Date.now() + 3_600_000).toISOString()
+  abrir('/lotes/7', (url) =>
+    resposta(url.pathname.endsWith('/lances') ? [] : umLote({ situacao: 'AGENDADO', abertura })),
+  )
+  expect(await screen.findByText(/^Abre em/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'DAR LANCE' })).toHaveProperty('disabled', true)
+})
