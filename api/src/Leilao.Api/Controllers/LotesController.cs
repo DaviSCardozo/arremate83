@@ -1,0 +1,55 @@
+using System.ComponentModel.DataAnnotations;
+using Leilao.Dados;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Leilao.Api.Controllers;
+
+public sealed record NovoLoteRequisicao(
+    [Required, AllowedValues("VEICULO", "IMOVEL")] string Tipo,
+    [Required, StringLength(150)] string Titulo,
+    string? Descricao,
+    [ValorMonetario] decimal ValorInicial,
+    [ValorMonetario] decimal IncrementoMinimo,
+    [Required] DateTimeOffset? Abertura,
+    [Required] DateTimeOffset? Encerramento) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Encerramento <= Abertura)
+            yield return new ValidationResult("O encerramento deve ser depois da abertura.", [nameof(Encerramento)]);
+    }
+}
+
+[ApiController]
+[Route("lotes")]
+public sealed class LotesController(LotesDados lotes) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<LoteResumo>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Criar(NovoLoteRequisicao requisicao)
+    {
+        var id = await lotes.CriarAsync(new NovoLote(
+            requisicao.Tipo,
+            requisicao.Titulo,
+            requisicao.Descricao ?? "",
+            requisicao.ValorInicial,
+            requisicao.IncrementoMinimo,
+            requisicao.Abertura!.Value,
+            requisicao.Encerramento!.Value));
+
+        return CreatedAtAction(nameof(Obter), new { id }, await lotes.ObterAsync(id));
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<LoteResumo>>> Listar(
+        [AllowedValues(null, "VEICULO", "IMOVEL")] string? tipo,
+        [AllowedValues(null, "AGENDADO", "ABERTO", "ARREMATADO", "SEM_ARREMATANTE", "ENCERRADO")] string? situacao) =>
+        Ok(await lotes.ListarAsync(tipo, situacao));
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<LoteResumo>> Obter(long id)
+    {
+        var lote = await lotes.ObterAsync(id);
+        return lote is null ? Problem(detail: "Lote não encontrado.", statusCode: 404) : lote;
+    }
+}
