@@ -1,8 +1,8 @@
 # Suba com: docker compose up -d --build --wait
 # Documentação da API: http://127.0.0.1:5080/swagger
 #
-# A API não cadastra arrematantes. Para os lances abaixo, crie dois antes (banco vazio, ids 1 e 2):
-# docker compose exec db psql -U leilao -d arremate83 -c "INSERT INTO arrematantes (nome, email, documento) VALUES ('Ana Teste', 'ana@exemplo.test', '00000000001'), ('Bruno Teste', 'bruno@exemplo.test', '00000000002')"
+# Os dados vêm de db/02_carga.sql. O lote 1 está aberto e sem lances, então os lances abaixo
+# funcionam na primeira execução. Para recomeçar: docker compose down -v
 
 @api = http://127.0.0.1:5080
 
