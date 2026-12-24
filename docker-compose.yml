@@ -7,8 +7,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?crie o arquivo .env a partir do .env.example}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?crie o arquivo .env a partir do .env.example}
     ports:
-      # Porta fora do padrão para não disputar com um PostgreSQL já instalado.
-      - "${POSTGRES_PORT:-54320}:5432"
+      # 127.0.0.1: o banco só aceita conexões desta máquina, não da rede local.
+      # 54320: não disputa a porta com um PostgreSQL já instalado.
+      - "127.0.0.1:${POSTGRES_PORT:-54320}:5432"
     volumes:
       # Tudo o que estiver em ./db roda na primeira subida, em ordem alfabética.
       - ./db:/docker-entrypoint-initdb.d:ro
@@ -20,6 +21,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Só roda quando chamado: docker compose run --rm --build testes-api
+  testes-api:
+    profiles: [testes]
+    build:
+      context: ./api
+      target: testes
 
 volumes:
   dados_db:
