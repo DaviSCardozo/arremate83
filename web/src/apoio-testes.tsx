@@ -21,6 +21,7 @@ export const umLote = (dados: Partial<Lote> = {}): Lote => ({
   maiorLance: null,
   liderId: null,
   quantidadeLances: 0,
+  lanceMinimo: 1000,
   horaServidor: new Date().toISOString(),
   ...dados,
 })

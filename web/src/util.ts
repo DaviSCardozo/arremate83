@@ -20,12 +20,6 @@ const dia = (instante: number) => new Date(instante).toLocaleDateString('pt-BR',
 // Contas em centavos inteiros: 0.1 + 0.2 não pode virar lance recusado.
 export const centavos = (valor: number) => Math.round(valor * 100)
 
-/** Mesma regra de RegrasDeLance.LanceMinimo. */
-export const lanceMinimo = (lote: Lote) =>
-  lote.maiorLance === null
-    ? lote.valorInicial
-    : (centavos(lote.maiorLance) + centavos(lote.incrementoMinimo)) / 100
-
 export const somarIncrementos = (minimo: number, incremento: number, vezes: number) =>
   (centavos(minimo) + centavos(incremento) * vezes) / 100
 

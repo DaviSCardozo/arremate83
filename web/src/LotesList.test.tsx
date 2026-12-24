@@ -6,7 +6,7 @@ import { abrir, resposta, umLote } from './apoio-testes'
 test('carrega, filtra pela URL e mostra a lista vazia', async () => {
   const lotes = [
     umLote(),
-    umLote({ id: 8, tipo: 'IMOVEL', titulo: 'Casa em Santos', maiorLance: 1120, liderId: 1, quantidadeLances: 1 }),
+    umLote({ id: 8, tipo: 'IMOVEL', titulo: 'Casa em Santos', maiorLance: 1120, lanceMinimo: 1220, liderId: 1, quantidadeLances: 1 }),
   ]
   const api = abrir('/', (url) => {
     const tipo = url.searchParams.get('tipo')

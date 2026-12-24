@@ -13,7 +13,7 @@ test('no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia 
       return resposta({ codigo: 'SuperadoPorOutroLance', detail: 'texto qualquer', lanceMinimo: 1300.3 }, 409)
     }
     if (url.pathname.endsWith('/lances')) return resposta([])
-    return resposta(umLote(conflito ? { maiorLance: 1200.3, liderId: 2, quantidadeLances: 1 } : {}))
+    return resposta(umLote(conflito ? { maiorLance: 1200.3, lanceMinimo: 1300.3, liderId: 2, quantidadeLances: 1 } : {}))
   })
   const pessoa = userEvent.setup()
   const campo = await screen.findByLabelText<HTMLInputElement>(/Valor do lance/)

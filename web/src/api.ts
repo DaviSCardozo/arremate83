@@ -16,6 +16,7 @@ export interface Lote {
   maiorLance: number | null
   liderId: number | null
   quantidadeLances: number
+  lanceMinimo: number
   horaServidor: string
 }
 

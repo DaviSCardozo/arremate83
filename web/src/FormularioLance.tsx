@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { darLance, ErroApi, type Arrematante, type LanceAceito, type Lote } from './api'
-import { centavos, contagem, dataHora, escreverValor, lanceMinimo, lerValor, reais, somarIncrementos } from './util'
+import { centavos, contagem, dataHora, escreverValor, lerValor, reais, somarIncrementos } from './util'
 
 interface Propriedades {
   lote: Lote
@@ -53,7 +53,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
     if (recibo) quadroDoRecibo.current?.focus()
   }, [recibo])
 
-  const minimo = lanceMinimo(lote)
+  const minimo = lote.lanceMinimo
   const valor = lerValor(texto)
   const { zerado } = contagem(lote)
   const aberto = lote.situacao === 'ABERTO' && !zerado

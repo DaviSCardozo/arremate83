@@ -80,3 +80,25 @@ test('lote agendado mostra quando abre e desabilita o formulário', async () => 
   expect(await screen.findByText(/^Abre em/)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'DAR LANCE' })).toHaveProperty('disabled', true)
 })
+
+test('usa o lanceMinimo da API, sem somar o incremento por conta própria', async () => {
+  localStorage.setItem('arremate83.arrematante', '1')
+  // De propósito diferente de maiorLance + incremento (1300).
+  abrir('/lotes/7', (url) =>
+    resposta(url.pathname.endsWith('/lances') ? [] : umLote({ maiorLance: 1200, liderId: 2, lanceMinimo: 1550 })),
+  )
+  const pessoa = userEvent.setup()
+  const campo = await screen.findByLabelText(/Valor do lance/)
+  const enviar = screen.getByRole('button', { name: /^DAR LANCE/ })
+
+  for (const atalho of [/^R\$\s1\.550,00$/, /^R\$\s1\.650,00$/, /^R\$\s1\.950,00$/])
+    expect(screen.getByRole('button', { name: atalho })).toBeTruthy()
+  await pessoa.type(campo, '1300')
+  await pessoa.click(enviar)
+  expect(screen.getByRole('alert').textContent).toMatch(/O lance mínimo é R\$\s1\.550,00/)
+
+  await pessoa.clear(campo)
+  await pessoa.type(campo, '2000')
+  await pessoa.click(enviar)
+  expect(within(screen.getByRole('dialog')).queryByText(/1,5 vez/)).toBeNull()
+})
