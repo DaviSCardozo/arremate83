@@ -1,4 +1,4 @@
-# A API e o front entram neste arquivo nas próximas etapas.
+# O front entra neste arquivo nas próximas etapas.
 services:
   db:
     image: postgres:16-alpine
@@ -21,6 +21,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build:
+      context: ./api
+      target: api
+    environment:
+      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Leilao__ProrrogacaoSegundos: ${PRORROGACAO_SEGUNDOS:-120}
+    ports:
+      - "127.0.0.1:${API_PORT:-5080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
 
   # Só roda quando chamado: docker compose run --rm --build testes-api
   testes-api:

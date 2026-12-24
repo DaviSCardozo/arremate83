@@ -1,0 +1,51 @@
+# Suba com: docker compose up -d --build --wait
+# Documentação da API: http://127.0.0.1:5080/swagger
+#
+# A API não cadastra arrematantes. Para os lances abaixo, crie dois antes (banco vazio, ids 1 e 2):
+# docker compose exec db psql -U leilao -d arremate83 -c "INSERT INTO arrematantes (nome, email, documento) VALUES ('Ana Teste', 'ana@exemplo.test', '00000000001'), ('Bruno Teste', 'bruno@exemplo.test', '00000000002')"
+
+@api = http://127.0.0.1:5080
+
+### Cria um lote (a resposta traz o endereço dele em Location)
+POST {{api}}/lotes
+Content-Type: application/json
+
+{
+  "tipo": "VEICULO",
+  "titulo": "Sedan 2020",
+  "descricao": "Único dono.",
+  "valorInicial": 30000,
+  "incrementoMinimo": 500,
+  "abertura": "2026-01-01T00:00:00-03:00",
+  "encerramento": "2030-12-31T18:00:00-03:00"
+}
+
+### Lista lotes. tipo: VEICULO | IMOVEL. situacao: AGENDADO | ABERTO | ARREMATADO | SEM_ARREMATANTE | ENCERRADO
+GET {{api}}/lotes?tipo=VEICULO&situacao=ABERTO
+
+### Detalha um lote
+GET {{api}}/lotes/1
+
+### Dá um lance
+POST {{api}}/lotes/1/lances
+Content-Type: application/json
+
+{ "arrematanteId": 1, "valor": 30000 }
+
+### Outro arrematante cobre
+POST {{api}}/lotes/1/lances
+Content-Type: application/json
+
+{ "arrematanteId": 2, "valor": 30500 }
+
+### Recusa: abaixo do mínimo (422, ValorAbaixoDoMinimo)
+POST {{api}}/lotes/1/lances
+Content-Type: application/json
+
+{ "arrematanteId": 1, "valor": 30600 }
+
+### Histórico, do mais recente ao mais antigo
+GET {{api}}/lotes/1/lances
+
+### Arrematantes (só id e nome)
+GET {{api}}/arrematantes
