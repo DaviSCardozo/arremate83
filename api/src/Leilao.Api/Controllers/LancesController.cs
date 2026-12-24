@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Leilao.Api;
 using Leilao.Dados;
 using Leilao.Dominio;
 using Microsoft.AspNetCore.Mvc;
@@ -22,11 +23,20 @@ public sealed class LancesController(LancesDados lances) : ControllerBase
         return resultado switch
         {
             LanceAceito aceito => StatusCode(StatusCodes.Status201Created, aceito),
-            LoteInexistente => Problem(detail: "Lote não encontrado.", statusCode: 404),
-            ArrematanteInexistente => Problem(detail: "Arrematante não encontrado.", statusCode: 422),
-            LanceRecusado recusado => Problem(
-                detail: Explicacao(recusado.Motivo),
-                statusCode: recusado.Motivo == MotivoDaRecusa.SuperadoPorOutroLance ? 409 : 422),
+            LoteInexistente => this.LoteNaoEncontrado(),
+            ArrematanteInexistente inexistente => this.Erro(
+                StatusCodes.Status422UnprocessableEntity,
+                "ArrematanteNaoEncontrado",
+                "Arrematante não encontrado.",
+                inexistente.LanceMinimo),
+            // 409 só para quem perdeu a vez na fila. As demais recusas das regras são 422.
+            LanceRecusado recusado => this.Erro(
+                recusado.Motivo == MotivoDaRecusa.SuperadoPorOutroLance
+                    ? StatusCodes.Status409Conflict
+                    : StatusCodes.Status422UnprocessableEntity,
+                recusado.Motivo.ToString(),
+                Explicacao(recusado.Motivo),
+                recusado.LanceMinimo),
             _ => throw new InvalidOperationException($"Resultado de lance sem tratamento: {resultado}"),
         };
     }
@@ -35,7 +45,7 @@ public sealed class LancesController(LancesDados lances) : ControllerBase
     public async Task<ActionResult<IEnumerable<Lance>>> Listar(long id)
     {
         var historico = await lances.ListarAsync(id);
-        return historico is null ? Problem(detail: "Lote não encontrado.", statusCode: 404) : Ok(historico);
+        return historico is null ? this.LoteNaoEncontrado() : Ok(historico);
     }
 
     private static string Explicacao(MotivoDaRecusa motivo) => motivo switch

@@ -1,3 +1,4 @@
+using Leilao.Api;
 using Leilao.Dados;
 using Npgsql;
 
@@ -18,7 +19,7 @@ builder.Services.AddSingleton(servicos => new LancesDados(
     servicos.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromSeconds(prorrogacao)));
 
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = Erros.CompletarCodigo);
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();

@@ -50,6 +50,6 @@ public sealed class LotesController(LotesDados lotes) : ControllerBase
     public async Task<ActionResult<LoteResumo>> Obter(long id)
     {
         var lote = await lotes.ObterAsync(id);
-        return lote is null ? Problem(detail: "Lote não encontrado.", statusCode: 404) : lote;
+        return lote is null ? this.LoteNaoEncontrado() : lote;
     }
 }

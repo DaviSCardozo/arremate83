@@ -56,16 +56,16 @@ public class LancesTestes(ApiFixture api)
         var ana = await api.CriarArrematanteAsync();
         await LerAsync(await api.DarLanceAsync(aberto, ana, 30_000), HttpStatusCode.Created);
 
-        HttpResponseMessage[] recusas =
-        [
-            await api.DarLanceAsync(aberto, ana, 31_000),
-            await api.DarLanceAsync(aberto, await api.CriarArrematanteAsync(), 30_100),
-            await api.DarLanceAsync(agendado, ana, 30_000),
-            await api.DarLanceAsync(encerrado, ana, 30_000),
-            await api.DarLanceAsync(aberto, 999_999, 40_000),
-        ];
+        async Task Recusa(long lote, long arrematante, decimal valor, string codigo, decimal lanceMinimo) =>
+            await ApiFixture.ConferirErroAsync(
+                await api.DarLanceAsync(lote, arrematante, valor),
+                HttpStatusCode.UnprocessableEntity, codigo, lanceMinimo);
 
-        Assert.All(recusas, r => Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode));
+        await Recusa(aberto, ana, 31_000, "JaTemOMaiorLance", 30_500);
+        await Recusa(aberto, await api.CriarArrematanteAsync(), 30_100, "ValorAbaixoDoMinimo", 30_500);
+        await Recusa(agendado, ana, 30_000, "LoteAindaNaoAberto", 30_000);
+        await Recusa(encerrado, ana, 30_000, "LoteEncerrado", 30_000);
+        await Recusa(aberto, 999_999, 40_000, "ArrematanteNaoEncontrado", 30_500);
     }
 
     [Theory]
@@ -82,14 +82,16 @@ public class LancesTestes(ApiFixture api)
         var resposta = await api.Cliente.PostAsync(
             $"/lotes/{lote}/lances", new StringContent(corpo, Encoding.UTF8, "application/json"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        await ApiFixture.ConferirErroAsync(resposta, HttpStatusCode.BadRequest, "EntradaInvalida");
     }
 
     [Fact]
     public async Task Lote_inexistente_devolve_404()
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await api.DarLanceAsync(999_999, 1, 30_000)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await api.Cliente.GetAsync("/lotes/999999/lances")).StatusCode);
+        await ApiFixture.ConferirErroAsync(
+            await api.DarLanceAsync(999_999, 1, 30_000), HttpStatusCode.NotFound, "LoteNaoEncontrado");
+        await ApiFixture.ConferirErroAsync(
+            await api.Cliente.GetAsync("/lotes/999999/lances"), HttpStatusCode.NotFound, "LoteNaoEncontrado");
     }
 
     [Fact]
@@ -108,7 +110,7 @@ public class LancesTestes(ApiFixture api)
         var resposta = await api.DarLanceAsync(
             await api.CriarLoteAsync(), await api.CriarArrematanteAsync(), 31_234.56m);
 
-        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+        await ApiFixture.ConferirErroAsync(resposta, HttpStatusCode.Conflict, "SuperadoPorOutroLance", 30_000);
     }
 
     [Fact]
@@ -119,9 +121,10 @@ public class LancesTestes(ApiFixture api)
 
         var respostas = await api.EnfileirarAsync(lote, [(ana, 30_000), (ana, 30_000)]);
 
-        Assert.Equal(
-            [HttpStatusCode.Created, HttpStatusCode.UnprocessableEntity],
-            respostas.Select(r => r.StatusCode).Order());
+        var ordenadas = respostas.OrderBy(r => r.StatusCode).ToArray();
+        Assert.Equal(HttpStatusCode.Created, ordenadas[0].StatusCode);
+        await ApiFixture.ConferirErroAsync(
+            ordenadas[1], HttpStatusCode.UnprocessableEntity, "JaTemOMaiorLance", 30_500);
     }
 
     [Fact]
@@ -141,7 +144,8 @@ public class LancesTestes(ApiFixture api)
                 new { lote });
         });
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, respostas.Single().StatusCode);
+        await ApiFixture.ConferirErroAsync(
+            respostas.Single(), HttpStatusCode.UnprocessableEntity, "LoteEncerrado", 30_000);
     }
 
     private static async Task<JsonElement> LerAsync(HttpResponseMessage resposta, HttpStatusCode esperado)

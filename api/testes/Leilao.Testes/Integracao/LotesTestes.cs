@@ -42,8 +42,7 @@ public class LotesTestes(ApiFixture api)
         var resposta = await api.Cliente.PostAsync(
             "/lotes", new StringContent(corpo, System.Text.Encoding.UTF8, "application/json"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
-        Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+        await ApiFixture.ConferirErroAsync(resposta, HttpStatusCode.BadRequest, "EntradaInvalida");
     }
 
     [Fact]
@@ -81,12 +80,13 @@ public class LotesTestes(ApiFixture api)
     }
 
     [Theory]
-    [InlineData("/lotes?tipo=BARCO", HttpStatusCode.BadRequest)]
-    [InlineData("/lotes?situacao=aberto", HttpStatusCode.BadRequest)]
-    [InlineData("/lotes/abc", HttpStatusCode.BadRequest)]
-    [InlineData("/lotes/999999", HttpStatusCode.NotFound)]
-    public async Task Recusa_consulta_invalida(string endereco, HttpStatusCode esperado) =>
-        Assert.Equal(esperado, (await api.Cliente.GetAsync(endereco)).StatusCode);
+    [InlineData("/lotes?tipo=BARCO", HttpStatusCode.BadRequest, "EntradaInvalida")]
+    [InlineData("/lotes?situacao=aberto", HttpStatusCode.BadRequest, "EntradaInvalida")]
+    [InlineData("/lotes/abc", HttpStatusCode.BadRequest, "EntradaInvalida")]
+    [InlineData("/lotes/999999", HttpStatusCode.NotFound, "LoteNaoEncontrado")]
+    [InlineData("/rota-que-nao-existe", HttpStatusCode.NotFound, "NaoEncontrado")]
+    public async Task Recusa_consulta_invalida(string endereco, HttpStatusCode status, string codigo) =>
+        await ApiFixture.ConferirErroAsync(await api.Cliente.GetAsync(endereco), status, codigo);
 
     [Fact]
     public async Task Lista_arrematantes_so_com_id_e_nome()

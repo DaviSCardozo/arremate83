@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
@@ -91,6 +93,18 @@ public sealed class ApiFixture : IAsyncLifetime
 
         await trava.CommitAsync();
         return await Task.WhenAll(pedidos);
+    }
+
+    public static async Task<JsonElement> ConferirErroAsync(
+        HttpResponseMessage resposta, HttpStatusCode status, string codigo, decimal? lanceMinimo = null)
+    {
+        Assert.Equal(status, resposta.StatusCode);
+        Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+        var problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(codigo, problema.GetProperty("codigo").GetString());
+        if (lanceMinimo is not null)
+            Assert.Equal(lanceMinimo, problema.GetProperty("lanceMinimo").GetDecimal());
+        return problema;
     }
 
     private async Task EsperarNaFilaAsync(int quantidade)
