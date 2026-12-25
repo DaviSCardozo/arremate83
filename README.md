@@ -2,8 +2,9 @@
 
 Leilão online de veículos e imóveis, com dados fictícios: API em .NET 10, PostgreSQL 16 e front em React.
 
-<!-- Captura da sala de disputa: salvar em docs/sala-de-disputa.png e trocar este comentário por
-![Sala de disputa](docs/sala-de-disputa.png) -->
+![Sala de disputa](docs/sala-de-disputa.png)
+
+Fotos ilustrativas do Pexels; autores e licença em [CREDITOS.md](CREDITOS.md).
 
 ## Como rodar
 
