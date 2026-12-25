@@ -30,7 +30,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
     if (zerados) void atualizar()
   }, [zerados, atualizar])
 
-  // A API já ordena por encerramento.
+  // A API manda os abertos primeiro, do encerramento mais próximo ao mais distante.
   const destaque = lotes?.find((l) => l.situacao === 'ABERTO' && !contagem(l).zerado)
   const nomeDe = (id: number | null) => selecao.arrematantes.find((a) => a.id === id)?.nome ?? `arrematante ${id}`
 

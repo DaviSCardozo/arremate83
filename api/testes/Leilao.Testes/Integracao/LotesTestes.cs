@@ -134,6 +134,24 @@ public class LotesTestes(ApiFixture api)
         Assert.Equal(arrematante, vencido.GetProperty("liderId").GetInt64());
     }
 
+    [Fact]
+    public async Task Lista_abertos_depois_agendados_depois_encerrados()
+    {
+        var encerradoAntigo = await api.CriarLoteAsync(abreEm: -9000, encerraEm: -7200);
+        var encerradoRecente = await api.CriarLoteAsync(abreEm: -9000, encerraEm: -3600);
+        var agendadoLonge = await api.CriarLoteAsync(abreEm: 60, encerraEm: 9000);
+        // Encerra antes dos abertos: a situação vem antes do horário.
+        var agendadoPerto = await api.CriarLoteAsync(abreEm: 60, encerraEm: 1800);
+        var abertoLonge = await api.CriarLoteAsync(encerraEm: 7200);
+        var abertoPerto = await api.CriarLoteAsync(encerraEm: 3600);
+        long[] esperados = [abertoPerto, abertoLonge, agendadoPerto, agendadoLonge, encerradoRecente, encerradoAntigo];
+
+        var lista = await api.Cliente.GetFromJsonAsync<JsonElement>("/lotes");
+
+        // O banco dos testes é compartilhado: confere só a ordem relativa destes lotes.
+        Assert.Equal(esperados, lista.EnumerateArray().Select(l => l.GetProperty("id").GetInt64()).Where(esperados.Contains));
+    }
+
     [Theory]
     [InlineData("/lotes?tipo=BARCO", HttpStatusCode.BadRequest, "EntradaInvalida")]
     [InlineData("/lotes?situacao=aberto", HttpStatusCode.BadRequest, "EntradaInvalida")]
