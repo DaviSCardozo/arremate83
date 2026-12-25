@@ -9,6 +9,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: process.env.API_URL ?? 'http://127.0.0.1:5080',
+        // WebSocket do SignalR.
+        ws: true,
         rewrite: (caminho) => caminho.replace(/^\/api/, ''),
       },
     },
