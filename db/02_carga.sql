@@ -46,8 +46,8 @@ FROM relogio, LATERAL (VALUES
     ('IMOVEL', 'Casa térrea de 3 quartos em Campinas',
      'Ocupada pelo antigo proprietário. Desocupação por conta do arrematante. Quintal nos fundos.',
      320000, 5000, '-6 days', '2 days', '0'),
-    ('VEICULO', 'Motocicleta 300 cc 2021 vermelha',
-     'Funciona. Carenagem esquerda quebrada. Sem retrovisor direito.',
+    ('VEICULO', 'Hatch 1.0 2008 vermelho',
+     'Funciona. Para-choque dianteiro quebrado. Sem retrovisor direito.',
      12000, 200, '-3 days', '5 days', '0'),
     ('VEICULO', 'Furgão utilitário 2016 branco',
      'Motor com vazamento de óleo. Sem o banco do passageiro e sem som.',
@@ -92,8 +92,8 @@ FROM relogio, LATERAL (VALUES
     ('VEICULO', 'Van 16 lugares 2015',
      'Funciona. Dois bancos rasgados. Sem ar-condicionado e sem triângulo.',
      50000, 1000, '-17 days', '-10 days', '2 minutes'),
-    ('VEICULO', 'Motocicleta 160 cc 2017 preta',
-     'Liga com dificuldade. Escapamento amassado. Sem bagageiro.',
+    ('VEICULO', 'Sedan 1.0 2004 preto',
+     'Liga com dificuldade. Escapamento amassado. Sem estepe.',
      7000, 200, interval '-2 months -7 days', interval '-2 months -1 day', '0')
 ) AS v (tipo, titulo, descricao, valor_inicial, incremento, abre, fecha, prorrogado);
 
@@ -136,16 +136,16 @@ FROM (VALUES
     ('Casa térrea de 3 quartos em Campinas', '11122211237', 350000, '6 hours'),
 
     -- Suspeito: 5 lances da mesma pessoa (11122226005) em 50 segundos, com outra no meio.
-    ('Motocicleta 300 cc 2021 vermelha', '11122240849', 12000, '2 days'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122226005', 12200, '26 hours 50 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122229799', 12400, '26 hours 44 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122226005', 12600, '26 hours 38 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122229799', 12800, '26 hours 32 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122226005', 13000, '26 hours 26 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122229799', 13200, '26 hours 20 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122226005', 13400, '26 hours 14 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122229799', 13600, '26 hours 8 seconds'),
-    ('Motocicleta 300 cc 2021 vermelha', '11122226005', 13800, '26 hours'),
+    ('Hatch 1.0 2008 vermelho', '11122240849', 12000, '2 days'),
+    ('Hatch 1.0 2008 vermelho', '11122226005', 12200, '26 hours 50 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122229799', 12400, '26 hours 44 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122226005', 12600, '26 hours 38 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122229799', 12800, '26 hours 32 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122226005', 13000, '26 hours 26 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122229799', 13200, '26 hours 20 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122226005', 13400, '26 hours 14 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122229799', 13600, '26 hours 8 seconds'),
+    ('Hatch 1.0 2008 vermelho', '11122226005', 13800, '26 hours'),
 
     -- Quase suspeito: 5 lances da mesma pessoa (11122233478) em 65 segundos. Não pode aparecer.
     ('Furgão utilitário 2016 branco', '11122233478', 38000, '30 hours 65 seconds'),
@@ -212,10 +212,10 @@ FROM (VALUES
     ('Van 16 lugares 2015', '11122240849', 56000, '10 days 1 hour'),
     ('Van 16 lugares 2015', '11122222352', 58000, '10 days 30 seconds'),
 
-    ('Motocicleta 160 cc 2017 preta', '11122229799', 7000, interval '2 months 6 days'),
-    ('Motocicleta 160 cc 2017 preta', '11122218673', 7600, interval '2 months 5 days'),
-    ('Motocicleta 160 cc 2017 preta', '11122237112', 8200, interval '2 months 4 days'),
-    ('Motocicleta 160 cc 2017 preta', '11122218673', 9000, interval '2 months 3 days')
+    ('Sedan 1.0 2004 preto', '11122229799', 7000, interval '2 months 6 days'),
+    ('Sedan 1.0 2004 preto', '11122218673', 7600, interval '2 months 5 days'),
+    ('Sedan 1.0 2004 preto', '11122237112', 8200, interval '2 months 4 days'),
+    ('Sedan 1.0 2004 preto', '11122218673', 9000, interval '2 months 3 days')
 ) AS v (titulo, documento, valor, antes)
 LEFT JOIN lotes l ON l.titulo = v.titulo
 LEFT JOIN arrematantes a ON a.documento = v.documento
