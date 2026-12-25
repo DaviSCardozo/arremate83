@@ -26,7 +26,7 @@ services:
       context: ./api
       target: api
     environment:
-      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
       Leilao__ProrrogacaoSegundos: ${PRORROGACAO_SEGUNDOS:-120}
       # Sem isto, cada healthcheck grava várias linhas no log e esconde os erros.
       Logging__LogLevel__Microsoft.AspNetCore: Warning
@@ -90,7 +90,7 @@ services:
       target: testes
     environment:
       # Os testes criam um banco temporário neste servidor e o apagam no fim.
-      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
     volumes:
       - ./db:/db:ro
     depends_on:
