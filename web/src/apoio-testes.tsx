@@ -12,6 +12,7 @@ export const umLote = (dados: Partial<Lote> = {}): Lote => ({
   tipo: 'VEICULO',
   titulo: 'Sedan 2.0 2018 preto',
   descricao: 'Motor funcionando.',
+  imagem: null,
   valorInicial: 1000,
   incrementoMinimo: 100,
   abertura: new Date(Date.now() - 86_400_000).toISOString(),

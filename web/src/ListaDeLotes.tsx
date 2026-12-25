@@ -63,7 +63,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
                 </span>
               </div>
               <div className="grid gap-4 p-4 sm:grid-cols-2">
-                <Imagem tipo={destaque.tipo} className="aspect-video rounded-lg sm:aspect-auto sm:h-full" />
+                <Imagem lote={destaque} className="aspect-video rounded-lg sm:aspect-auto sm:h-full" />
                 <div className="min-w-0 space-y-3">
                   <h2 className="text-xl font-bold break-words">{destaque.titulo}</h2>
                   <div>
@@ -152,7 +152,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
           {lotes?.map((lote) => (
             <li key={lote.id} className="cartao flex min-w-0 flex-col overflow-hidden">
               <div className="relative">
-                <Imagem tipo={lote.tipo} />
+                <Imagem lote={lote} />
                 <div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1 [&_[role=timer]]:px-2 [&_[role=timer]]:text-xs">
                   <span className="rounded-lg bg-canvas/90 px-2 py-1 text-xs font-semibold">Lote #{lote.id}</span>
                   {contagem(lote).correndo && <Cronometro lote={lote} nomeDe={nomeDe} />}
