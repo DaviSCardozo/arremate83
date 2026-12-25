@@ -54,6 +54,23 @@ Sobre o teste de lances simultâneos
 ([FilaDeLancesTestes](api/testes/Leilao.Testes/Integracao/FilaDeLancesTestes.cs)):
 O teste segura a trava do lote até os 10 lances estarem na fila e só então a solta. Sem isso, um lance que chegasse após o primeiro commit receberia 422, e o teste falharia às vezes sem haver erro no código.
 
+## Tempo real e disputa simulada
+
+**SignalR.** Há um grupo por lote. Depois do COMMIT, a API envia ao grupo só o id do lote, e a tela busca os dados pela
+API. Falha no aviso não derruba o lance. Conectada, a sala ainda consulta a cada 15 s, porque o encerramento não gera
+aviso. Se a conexão cair, volta a consultar a cada 3 s; ao reconectar, entra no grupo e consulta na hora. Uma queda de
+rede sem encerramento da conexão pode levar cerca de 30 s para ser percebida.
+
+**Disputa simulada.** Com o projeto no ar:
+
+```bash
+docker compose run --rm disputa
+```
+
+O comando cria um lote próprio pela API, mostra o link da sala, espera 10 s e dispara 50 lances simultâneos, revezando
+os 12 arrematantes da carga. No fim mostra os aceitos, os `409`, os `422`, os erros `500` e o maior lance. A quantidade
+de aceitos muda a cada execução, conforme a ordem de chegada.
+
 ## Requisitos e provas
 
 Os nomes de teste abaixo rodam com os dois comandos acima. Os comandos `psql` usam o banco e o usuário padrão.
@@ -77,7 +94,8 @@ Os nomes de teste abaixo rodam com os dois comandos acima. Os comandos `psql` us
 | Detalhe: maior lance, contagem, histórico e formulário | [SalaDisputa.tsx](web/src/SalaDisputa.tsx) | [`valida o mínimo, exige confirmação e mostra o recibo`](web/src/SalaDisputa.test.tsx) |
 | Validação e mensagens de erro | [FormularioLance.tsx](web/src/FormularioLance.tsx) | [`no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia sozinho`, `no 422 por valor preenche o campo com o mínimo informado pela API`](web/src/ConflitoLance.test.tsx) |
 | Estados de carregando, vazio e erro | [ListaDeLotes.tsx](web/src/ListaDeLotes.tsx), [SalaDisputa.tsx](web/src/SalaDisputa.tsx) | Carregando e vazio: [`carrega, filtra pela URL e mostra a lista vazia`](web/src/LotesList.test.tsx). Erro: `docker compose stop api`, recarregue a página e depois `docker compose start api` |
-| Atualização sem recarregar (a cada 3 s) | [ganchos.ts](web/src/ganchos.ts) | Abra o mesmo lote em duas janelas e dê um lance em cada uma: a primeira mostra "Seu lance foi superado". [`lance superado antes de a liderança aparecer: o recibo some e avisa até voltar a liderar`](web/src/Superado.test.tsx) |
+| Atualização sem recarregar (SignalR; consulta periódica como reserva) | [ganchos.ts](web/src/ganchos.ts), [LotesHub.cs](api/src/Leilao.Api/LotesHub.cs) | [`queda volta aos 3 s; ao reconectar entra no grupo e consulta na hora`](web/src/TempoReal.test.tsx), [`Avisa_o_lance_aceito_depois_do_commit_e_nao_avisa_o_recusado`](api/testes/Leilao.Testes/Integracao/TempoRealTestes.cs). Na tela: abra o mesmo lote em duas janelas e dê um lance em cada uma; a primeira mostra "Seu lance foi superado" |
+| Disputa simulada | [disputa.mjs](scripts/disputa.mjs) | `docker compose run --rm disputa` |
 | Testes das regras 1 a 4 | [RegrasDeLanceTestes.cs](api/testes/Leilao.Testes/RegrasDeLanceTestes.cs) | `docker compose run --rm --build testes-api` |
 | Teste de concorrência | [FilaDeLancesTestes.cs](api/testes/Leilao.Testes/Integracao/FilaDeLancesTestes.cs) | `Dez_lances_do_mesmo_valor_so_um_entra`: 1 aceito e 9 com 409 |
 | Testes do front: conflito, valor mínimo, contagem e lista vazia | [web/src](web/src) (`*.test.tsx`) | `docker compose run --rm --build testes-web` |
@@ -118,6 +136,7 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 
 - Não há login: o `arrematanteId` enviado é aceito como verdadeiro.
 - A API exige encerramento pelo menos 1 segundo depois da abertura.
+- Os avisos do SignalR ficam na memória de uma instância; com várias, seria preciso um backplane (Redis, por exemplo).
 
 ## Próximos passos
 
