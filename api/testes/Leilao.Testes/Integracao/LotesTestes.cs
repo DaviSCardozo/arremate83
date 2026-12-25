@@ -95,7 +95,7 @@ public class LotesTestes(ApiFixture api)
         var comFoto = await api.CriarLoteAsync();
         var semFoto = await api.CriarLoteAsync();
         await using (var conexao = await api.Banco.OpenConnectionAsync())
-            await conexao.ExecuteAsync("UPDATE lotes SET imagem = 'lote-1.webp' WHERE id = @comFoto", new { comFoto });
+            await conexao.ExecuteAsync("UPDATE lotes SET imagem = 'hatch-prata.webp' WHERE id = @comFoto", new { comFoto });
 
         var lista = await api.Cliente.GetFromJsonAsync<JsonElement>("/lotes");
         async Task Confere(long id, string? esperado)
@@ -106,7 +106,7 @@ public class LotesTestes(ApiFixture api)
             Assert.Equal(esperado, naLista.GetProperty("imagem").GetString());
         }
 
-        await Confere(comFoto, "lote-1.webp");
+        await Confere(comFoto, "hatch-prata.webp");
         await Confere(semFoto, null);
     }
 
