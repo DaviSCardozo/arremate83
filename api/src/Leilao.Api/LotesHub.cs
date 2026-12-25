@@ -9,5 +9,12 @@ public sealed class LotesHub : Hub
 
     public static string Grupo(long loteId) => $"lote-{loteId}";
 
-    public Task Entrar(long loteId) => Groups.AddToGroupAsync(Context.ConnectionId, Grupo(loteId));
+    // Um grupo por conexão: sem isso, um cliente em laço criaria grupos sem limite na memória.
+    public async Task Entrar(long loteId)
+    {
+        if (loteId <= 0) return;
+        if (Context.Items["lote"] is long anterior) await Groups.RemoveFromGroupAsync(Context.ConnectionId, Grupo(anterior));
+        Context.Items["lote"] = loteId;
+        await Groups.AddToGroupAsync(Context.ConnectionId, Grupo(loteId));
+    }
 }
