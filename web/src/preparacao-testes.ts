@@ -1,6 +1,5 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
-import { esquecerEspera } from './api'
 import { reiniciarHub } from './signalr-falso'
 
 vi.mock('@microsoft/signalr', () => import('./signalr-falso'))
@@ -15,7 +14,6 @@ HTMLDialogElement.prototype.close = function () {
 
 afterEach(() => {
   cleanup()
-  esquecerEspera()
   reiniciarHub()
   localStorage.clear()
   vi.useRealTimers()

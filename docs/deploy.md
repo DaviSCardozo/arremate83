@@ -42,7 +42,7 @@ Variáveis de ambiente (em **Advanced**):
 | --- | --- |
 | `ConnectionStrings__Leilao` | a string do passo 1 |
 | `ASPNETCORE_HTTP_PORTS` | `10000` (a porta que o Render espera; a imagem usa 8080 por padrão) |
-| `Logging__LogLevel__Microsoft.AspNetCore` | `Warning` |
+| `Logging__LogLevel__Microsoft.AspNetCore` | `Warning` (opcional: só reduz o log; se o Render recusar o ponto no nome, deixe de fora; não verificado) |
 
 Crie o serviço, copie o endereço (`https://<api>.onrender.com`) e abra `https://<api>.onrender.com/arrematantes`:
 devem aparecer os nomes da carga.

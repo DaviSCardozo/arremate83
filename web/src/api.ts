@@ -38,6 +38,9 @@ export type LanceAceito = Pick<Lance, 'id' | 'valor' | 'dataHora'>
 
 // No Compose fica /api (o nginx repassa sem o prefixo). Com a API em outro endereço, vem de VITE_API_URL.
 export const URL_DA_API = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+// API em outro endereço é hospedagem que dorme: a primeira resposta leva cerca de 1 min.
+export const API_EXTERNA = URL_DA_API !== '/api'
+export const ESPERA_LONGA = 70_000
 
 export class ErroApi extends Error {
   constructor(
@@ -56,7 +59,7 @@ const sincronizar = (lote?: Lote) => {
   if (lote) diferenca = Date.parse(lote.horaServidor) - Date.now()
 }
 
-// Demora: a API não responde há 4 s. Pedido abortado, sem conexão ou 502/503/504 (hospedagem
+// Demora, só com API externa: ela não responde há 4 s. Pedido abortado, sem conexão ou 502/503/504 (hospedagem
 // acordando) não contam como resposta, então as novas tentativas não zeram a contagem.
 const DEMORA = 4000
 let espera: ReturnType<typeof setTimeout> | undefined
@@ -79,7 +82,7 @@ export function esquecerEspera() {
 }
 
 async function pedir<T>(caminho: string, opcoes?: RequestInit): Promise<T> {
-  espera ??= setTimeout(() => mostrarDemora(true), DEMORA)
+  if (API_EXTERNA) espera ??= setTimeout(() => mostrarDemora(true), DEMORA)
   let resposta: Response
   try {
     resposta = await fetch(URL_DA_API + caminho, opcoes)
@@ -115,6 +118,7 @@ export const darLance = (loteId: number, arrematanteId: number, valor: number) =
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ arrematanteId, valor }),
-    // Sem resposta, o botão não pode ficar travado para sempre.
-    signal: AbortSignal.timeout(15_000),
+    // Sem resposta, o botão não pode ficar travado para sempre. Com API externa, abortar cedo
+    // não impede a hospedagem de registrar o lance depois que acordar.
+    signal: AbortSignal.timeout(API_EXTERNA ? ESPERA_LONGA : 15_000),
   })

@@ -1,4 +1,6 @@
+import { act, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
+import { abrir } from './apoio-testes'
 
 test.each([
   [undefined, '/api'],
@@ -25,7 +27,7 @@ test.each([
   vi.useFakeTimers()
   vi.resetModules()
   vi.stubEnv('VITE_API_URL', variavel)
-  const { renderHook, act } = await import('@testing-library/react')
+  const { renderHook } = await import('@testing-library/react')
   const { useConsulta } = await import('./ganchos')
   const { result, unmount } = renderHook(() =>
     useConsulta('x', (signal) => new Promise<never>((_, rejeitar) => signal.addEventListener('abort', rejeitar))),
@@ -35,5 +37,34 @@ test.each([
 
   expect(result.current.erro !== undefined).toBe(mostraErro)
   unmount()
+  vi.unstubAllEnvs()
+})
+
+test.each([
+  ['sem resposta', () => new Promise<Response>(() => {})],
+  ['502', () => new Response('<html></html>', { status: 502 })],
+])('no padrão /api o servidor nunca aparece como acordando: %s', async (_, responder) => {
+  vi.useFakeTimers()
+  abrir('/', responder, false)
+
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+
+  expect(screen.queryByText(/está acordando/)).toBeNull()
+})
+
+test.each([
+  [undefined, 15_000],
+  ['https://api.example.com', 70_000],
+])('VITE_API_URL %j: o envio do lance espera %i ms', async (variavel, espera) => {
+  vi.resetModules()
+  vi.stubEnv('VITE_API_URL', variavel)
+  vi.stubGlobal('fetch', async () => Response.json({}))
+  const limite = vi.spyOn(AbortSignal, 'timeout')
+
+  const { darLance } = await import('./api')
+  await darLance(1, 1, 1000)
+
+  expect(limite).toHaveBeenCalledWith(espera)
+  limite.mockRestore()
   vi.unstubAllEnvs()
 })

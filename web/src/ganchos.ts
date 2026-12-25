@@ -1,11 +1,10 @@
 import { HttpTransportType, HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { esquecerEspera, URL_DA_API } from './api'
+import { API_EXTERNA, ESPERA_LONGA, esquecerEspera, URL_DA_API } from './api'
 
 const INTERVALO = 3000
-// API em outro endereço é hospedagem que dorme: a primeira resposta leva cerca de 1 min, e abortar
-// em 10 s mostraria erro enquanto ela acorda.
-const LIMITE = URL_DA_API === '/api' ? 10_000 : 70_000
+// Com API externa, abortar em 10 s mostraria erro enquanto ela acorda.
+const LIMITE = API_EXTERNA ? ESPERA_LONGA : 10_000
 
 /**
  * Consulta agora e de novo depois de cada resposta (3 s, ou o que intervaloDe disser). Para com a aba oculta.

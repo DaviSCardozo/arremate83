@@ -1,10 +1,15 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { esquecerEspera } from './api'
 import { abrir, resposta, umLote } from './apoio-testes'
+
+// O aviso só existe com API externa. O /api no fim mantém os caminhos que os testes conferem.
+vi.hoisted(() => void vi.stubEnv('VITE_API_URL', 'https://api.example.com/api'))
 
 const AVISO = 'O servidor está acordando. Pode levar cerca de um minuto.'
 
 beforeEach(() => void vi.useFakeTimers())
+afterEach(esquecerEspera)
 
 const passar = (milissegundos: number) => act(() => vi.advanceTimersByTimeAsync(milissegundos))
 
@@ -24,12 +29,12 @@ test('lista: avisa depois de 4 s, continua avisando entre as tentativas e some n
   await passar(200)
   expect(screen.getByText(AVISO).getAttribute('role')).toBe('status')
 
-  // O primeiro pedido é abortado aos 10 s e outro começa aos 13 s: o aviso não pisca.
-  await passar(7_000)
+  // O primeiro pedido é abortado aos 70 s e outro começa aos 73 s: o aviso não pisca.
+  await passar(67_000)
   expect(screen.getByText(AVISO)).toBeTruthy()
 
   dormindo = false
-  await passar(10_000)
+  await passar(3_000)
   expect(screen.queryByText(AVISO)).toBeNull()
 })
 
