@@ -128,25 +128,34 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
   valor, só um entra. Lances do mesmo lote são avaliados um de cada vez, sobre o resultado do anterior. O segundo é
   aceito se ainda alcançar o novo maior lance mais o incremento; assim, uma oferta maior que respeite o incremento não se perde.
 
+  Exemplo com maior lance de R$ 50.000 e incremento de R$ 1.000:
+
   ```mermaid
   sequenceDiagram
-      participant A as Lance A
-      participant B as Lance B
-      participant L as Banco
-      Note over A,B: Lote aberto, arrematantes diferentes, valores válidos na chegada
-      A->>L: SELECT do lote FOR UPDATE
-      L-->>A: lote travado
-      B->>L: SELECT do lote FOR UPDATE
-      Note over B,L: B espera na fila
-      A->>L: grava o lance e faz COMMIT
-      L-->>B: trava liberada, agora é de B
-      B->>L: lê o maior lance, já com o de A
-      alt valor de B alcança maior lance + incremento
-          B->>L: grava o lance e faz COMMIT
-          Note over B: 201 aceito
-      else valor de B já não serve
-          Note over B: 409 superado por outro lance
+      actor M as Maria
+      actor J as João
+      participant A as API
+      participant B as PostgreSQL
+      participant T as Telas do lote
+
+      par ao mesmo tempo
+          M->>A: POST lance de R$ 51.000
+      and
+          J->>A: POST lance de R$ 51.000
       end
+      Note over A,B: Cada pedido abre a sua transação e lê o maior lance ao chegar (R$ 50.000)
+      A->>B: Maria - SELECT do lote FOR UPDATE
+      B-->>A: trava concedida
+      A->>B: João - SELECT do lote FOR UPDATE
+      Note over A,B: João espera na fila
+      A->>B: Maria - lê o maior lance e a hora, e valida
+      A->>B: Maria - INSERT do lance e COMMIT
+      B-->>A: trava liberada para João
+      A-->>M: 201 aceito
+      A-)T: SignalR - o lote mudou (só o id)
+      A->>B: João - lê o maior lance (R$ 51.000) e a hora
+      Note over A: Mínimo agora é R$ 52.000. Os R$ 51.000 serviam na chegada
+      A-->>J: 409 SuperadoPorOutroLance, lanceMinimo 52000
   ```
 
 - **409 e 422.** `409` é só para quem perdeu a vez: o valor servia quando o pedido chegou e deixou de servir na fila
