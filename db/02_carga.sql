@@ -97,6 +97,9 @@ FROM relogio, LATERAL (VALUES
      7000, 200, interval '-2 months -7 days', interval '-2 months -1 day', '0')
 ) AS v (tipo, titulo, descricao, valor_inicial, incremento, abre, fecha, prorrogado);
 
+-- Fotos ilustrativas: só parte dos lotes tem uma.
+UPDATE lotes SET imagem = 'lote-' || id || '.webp' WHERE id IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 19);
+
 -- ---------------------------------------------------------------------------
 -- Lances: lote (título), arrematante (documento), valor e há quanto tempo foi dado.
 -- LEFT JOIN de propósito: título ou documento errado vira NULL e a carga falha.

@@ -19,6 +19,7 @@ public sealed record LoteResumo
     public string Tipo { get; init; } = "";
     public string Titulo { get; init; } = "";
     public string Descricao { get; init; } = "";
+    public string? Imagem { get; init; }
     public decimal ValorInicial { get; init; }
     public decimal IncrementoMinimo { get; init; }
     public DateTimeOffset Abertura { get; init; }

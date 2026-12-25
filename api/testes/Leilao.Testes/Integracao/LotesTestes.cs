@@ -89,6 +89,27 @@ public class LotesTestes(ApiFixture api)
         await Confere(30_500);
     }
 
+    [Fact]
+    public async Task Devolve_a_imagem_na_lista_e_no_detalhe()
+    {
+        var comFoto = await api.CriarLoteAsync();
+        var semFoto = await api.CriarLoteAsync();
+        await using (var conexao = await api.Banco.OpenConnectionAsync())
+            await conexao.ExecuteAsync("UPDATE lotes SET imagem = 'lote-1.webp' WHERE id = @comFoto", new { comFoto });
+
+        var lista = await api.Cliente.GetFromJsonAsync<JsonElement>("/lotes");
+        async Task Confere(long id, string? esperado)
+        {
+            var detalhe = await api.Cliente.GetFromJsonAsync<JsonElement>($"/lotes/{id}");
+            var naLista = lista.EnumerateArray().Single(l => l.GetProperty("id").GetInt64() == id);
+            Assert.Equal(esperado, detalhe.GetProperty("imagem").GetString());
+            Assert.Equal(esperado, naLista.GetProperty("imagem").GetString());
+        }
+
+        await Confere(comFoto, "lote-1.webp");
+        await Confere(semFoto, null);
+    }
+
     private Task<HttpResponseMessage> CriarPelaApiAsync(string abertura, string encerramento) =>
         api.Cliente.PostAsJsonAsync("/lotes", new
         {

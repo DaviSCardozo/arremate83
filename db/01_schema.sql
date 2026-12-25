@@ -28,6 +28,8 @@ CREATE TABLE lotes (
     tipo                  VARCHAR(10)    NOT NULL,
     titulo                VARCHAR(150)   NOT NULL,
     descricao             TEXT           NOT NULL DEFAULT '',
+    -- Nome do arquivo da foto em web/public/lotes. Sem foto, o front mostra um desenho.
+    imagem                VARCHAR(100),
     valor_inicial         NUMERIC(14, 2) NOT NULL,
     incremento_minimo     NUMERIC(14, 2) NOT NULL,
     abertura              TIMESTAMPTZ    NOT NULL,
