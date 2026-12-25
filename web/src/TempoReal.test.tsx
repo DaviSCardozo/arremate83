@@ -35,6 +35,7 @@ test('conectado: entra no grupo, consulta devagar e atualiza a cada aviso', asyn
   hub.noAr = true
   const servidor = await abrirSala()
   expect(hub.grupos).toEqual([7])
+  expect(hub.url).toBe('/api/hubs/lotes')
   // Uma ao abrir e outra assim que entrou no grupo.
   expect(servidor.consultas).toBe(2)
 

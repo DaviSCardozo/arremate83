@@ -1,5 +1,6 @@
 import { HttpTransportType, HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { URL_DA_API } from './api'
 
 const INTERVALO = 3000
 const LIMITE = 10_000
@@ -100,7 +101,12 @@ export function useAvisoDoLote(
     let encerrado = false
     // Só WebSocket: se ele não passar, a consulta de 3 s já é o plano B.
     const conexao = new HubConnectionBuilder()
-      .withUrl('/api/hubs/lotes', { transport: HttpTransportType.WebSockets, skipNegotiation: true })
+      .withUrl(`${URL_DA_API}/hubs/lotes`, {
+        transport: HttpTransportType.WebSockets,
+        skipNegotiation: true,
+        // Não há login: sem credenciais, o CORS não precisa liberá-las.
+        withCredentials: false,
+      })
       .configureLogging(LogLevel.Warning)
       .build()
 

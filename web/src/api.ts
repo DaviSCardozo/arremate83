@@ -36,6 +36,9 @@ export interface Arrematante {
 
 export type LanceAceito = Pick<Lance, 'id' | 'valor' | 'dataHora'>
 
+// No Compose fica /api (o nginx repassa sem o prefixo). Com a API em outro endereço, vem de VITE_API_URL.
+export const URL_DA_API = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+
 export class ErroApi extends Error {
   constructor(
     readonly codigo: string,
@@ -56,7 +59,7 @@ const sincronizar = (lote?: Lote) => {
 async function pedir<T>(caminho: string, opcoes?: RequestInit): Promise<T> {
   let resposta: Response
   try {
-    resposta = await fetch(`/api${caminho}`, opcoes)
+    resposta = await fetch(URL_DA_API + caminho, opcoes)
   } catch {
     throw new ErroApi('SemConexao')
   }

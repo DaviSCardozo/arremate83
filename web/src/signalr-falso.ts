@@ -3,11 +3,11 @@ export const HttpTransportType = { WebSockets: 1 }
 export const LogLevel = { Warning: 3 }
 
 /** noAr indefinido: a conexão nunca termina, e as telas ficam só na consulta periódica. */
-export const hub = { noAr: undefined as boolean | undefined, tentativas: 0, grupos: [] as number[] }
+export const hub = { noAr: undefined as boolean | undefined, tentativas: 0, grupos: [] as number[], url: '' }
 let aberta: ConexaoFalsa | undefined
 
 export function reiniciarHub() {
-  Object.assign(hub, { noAr: undefined, tentativas: 0, grupos: [] })
+  Object.assign(hub, { noAr: undefined, tentativas: 0, grupos: [], url: '' })
   aberta = undefined
 }
 
@@ -51,7 +51,8 @@ class ConexaoFalsa {
 }
 
 export class HubConnectionBuilder {
-  withUrl() {
+  withUrl(url: string) {
+    hub.url = url
     return this
   }
 
