@@ -18,10 +18,13 @@ type Pedido = { arrematante: Arrematante; valor: number }
 function mensagemDoErro(erro: unknown) {
   const codigo = erro instanceof ErroApi ? erro.codigo : ''
   switch (codigo) {
+    // Nos dois casos, para quem ofertou, a notícia é a mesma: o valor mudou.
     case 'SuperadoPorOutroLance':
-      return 'Outro lance entrou antes do seu.'
-    case 'ValorAbaixoDoMinimo':
-      return 'O valor está abaixo do lance mínimo.'
+    case 'ValorAbaixoDoMinimo': {
+      const { lanceMinimo } = erro as ErroApi
+      const proximo = lanceMinimo === undefined ? '' : ` Próximo lance: ${reais(lanceMinimo)}.`
+      return `O valor mudou.${proximo} Confira e confirme de novo.`
+    }
     case 'JaTemOMaiorLance':
       return 'O maior lance já é seu.'
     case 'LoteEncerrado':
@@ -97,13 +100,9 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
     } catch (erro) {
       const porValor =
         erro instanceof ErroApi && ['SuperadoPorOutroLance', 'ValorAbaixoDoMinimo'].includes(erro.codigo)
-      let mensagem = mensagemDoErro(erro)
       // Só preenche o campo: o novo lance sempre depende de outra confirmação da pessoa.
-      if (porValor && erro.lanceMinimo !== undefined) {
-        setTexto(escreverValor(erro.lanceMinimo))
-        mensagem += ` Novo lance mínimo: ${reais(erro.lanceMinimo)}. Confira e confirme de novo.`
-      }
-      setErroDaApi(mensagem)
+      if (porValor && erro.lanceMinimo !== undefined) setTexto(escreverValor(erro.lanceMinimo))
+      setErroDaApi(mensagemDoErro(erro))
     }
     setPedido(null)
     setEnviando(false)

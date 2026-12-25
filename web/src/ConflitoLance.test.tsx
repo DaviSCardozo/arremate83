@@ -22,8 +22,11 @@ test('no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia 
   await pessoa.click(screen.getByRole('button', { name: /^DAR LANCE/ }))
   await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
 
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Outro lance entrou antes do seu.'))
-  expect(screen.getByRole('alert').textContent).toMatch(/Novo lance mínimo: R\$\s1\.300,30/)
+  await waitFor(() =>
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /^O valor mudou\. Próximo lance: R\$\s1\.300,30\. Confira e confirme de novo\.$/,
+    ),
+  )
   expect(campo.value).toBe('1300,30')
   expect(await screen.findByText(/^R\$\s1\.200,30$/)).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -45,5 +48,7 @@ test('no 422 por valor preenche o campo com o mínimo informado pela API', async
   await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
 
   await waitFor(() => expect(campo.value).toBe('1500,00'))
-  expect(screen.getByRole('alert').textContent).toMatch(/Novo lance mínimo: R\$\s1\.500,00/)
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /^O valor mudou\. Próximo lance: R\$\s1\.500,00\. Confira e confirme de novo\.$/,
+  )
 })
