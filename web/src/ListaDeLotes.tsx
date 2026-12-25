@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { listarLotes, type Lote } from './api'
 import { Cabecalho, Cronometro, Imagem, SeloHoje, SeloSituacao, type Selecao } from './componentes'
 import { useConsulta, useRelogio } from './ganchos'
-import { agio, contagem, NOME_DO_TIPO, reais } from './util'
+import { agio, contagem, NOME_DO_TIPO, reais, rotuloDoValor } from './util'
 
 const FILTROS = {
   tipo: { rotulo: 'Tipo', opcoes: { '': 'Todos', VEICULO: 'Veículo', IMOVEL: 'Imóvel' } },
@@ -68,7 +68,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
                   <h2 className="text-xl font-bold break-words">{destaque.titulo}</h2>
                   <div>
                     <span className="block text-xs text-text-muted uppercase">
-                      {destaque.maiorLance === null ? 'Valor inicial' : 'Lance atual'}
+                      {rotuloDoValor(destaque)}
                     </span>
                     <span className="text-3xl font-bold break-words text-brand-gold tabular-nums">
                       {reais(destaque.maiorLance ?? destaque.valorInicial)}
@@ -169,9 +169,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
                 <div className="mt-auto w-full space-y-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
                     <p>
-                      <span className="text-text-muted">
-                        {lote.maiorLance === null ? 'Valor inicial' : 'Lance atual'}:
-                      </span>{' '}
+                      <span className="text-text-muted">{rotuloDoValor(lote)}:</span>{' '}
                       <span className="text-base font-bold tabular-nums">{reais(lote.maiorLance ?? lote.valorInicial)}</span>
                     </p>
                     <p className="ml-auto text-text-muted">{quantosLances(lote)}</p>

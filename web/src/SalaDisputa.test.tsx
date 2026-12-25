@@ -102,3 +102,13 @@ test('usa o lanceMinimo da API, sem somar o incremento por conta própria', asyn
   await pessoa.click(enviar)
   expect(within(screen.getByRole('dialog')).queryByText(/1,5 vez/)).toBeNull()
 })
+
+test('lote arrematado mostra "Valor final" na lista e na sala', async () => {
+  const lote = umLote({ situacao: 'ARREMATADO', maiorLance: 1200, liderId: 1, quantidadeLances: 1 })
+  abrir('/', (url) => resposta(url.pathname === '/api/lotes' ? [lote] : url.pathname.endsWith('/lances') ? [] : lote))
+
+  expect(await screen.findByText('Valor final:')).toBeTruthy()
+  await userEvent.click(screen.getByRole('link', { name: /^Ver resultado/ }))
+  expect(await screen.findByText('Valor final')).toBeTruthy()
+  expect(screen.queryByText(/Lance atual/)).toBeNull()
+})

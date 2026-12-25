@@ -4,7 +4,7 @@ import { ErroApi, listarLances, obterLote } from './api'
 import { Cabecalho, Cronometro, Imagem, SeloHoje, type Selecao } from './componentes'
 import { FormularioLance } from './FormularioLance'
 import { useConsulta, useRelogio } from './ganchos'
-import { agio, contagem, dataHora, NOME_DO_TIPO, reais } from './util'
+import { agio, contagem, dataHora, NOME_DO_TIPO, reais, rotuloDoValor } from './util'
 
 export function SalaDisputa({ selecao }: { selecao: Selecao }) {
   const id = useParams().id!
@@ -82,7 +82,7 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p aria-live="polite" aria-atomic="true">
               <span className="block text-xs text-text-muted uppercase">
-                {lote.maiorLance === null ? 'Valor inicial' : 'Lance atual'}
+                {rotuloDoValor(lote)}
               </span>
               <span className="text-2xl font-bold text-brand-gold tabular-nums sm:text-3xl">
                 {reais(lote.maiorLance ?? lote.valorInicial)}

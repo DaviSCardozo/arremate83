@@ -32,6 +32,9 @@ export function lerValor(texto: string): number | null {
 
 export const escreverValor = (valor: number) => valor.toFixed(2).replace('.', ',')
 
+export const rotuloDoValor = (lote: Lote) =>
+  lote.maiorLance === null ? 'Valor inicial' : lote.situacao === 'ARREMATADO' ? 'Valor final' : 'Lance atual'
+
 export function agio(lote: Lote) {
   if (lote.maiorLance === null) return null
   const percentual = Math.round((lote.maiorLance / lote.valorInicial - 1) * 100)
