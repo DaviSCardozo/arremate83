@@ -51,6 +51,8 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   const [pedido, setPedido] = useState<Pedido | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [recibo, setRecibo] = useState<(LanceAceito & { nome: string }) | null>(null)
+  // Maior valor com que o arrematante escolhido sabidamente liderou, pelo recibo ou pela consulta.
+  const [lideranca, setLideranca] = useState<{ arrematanteId: number; valor: number } | null>(null)
   const quadroDoRecibo = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -62,6 +64,17 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   const { zerado } = contagem(lote)
   const aberto = lote.situacao === 'ABERTO' && !zerado
   const liderando = arrematante !== undefined && arrematante.id === lote.liderId
+
+  // Só um lance maior que o dele supera: dado anterior ao próprio lance não acusa nada.
+  const superado = !liderando && lideranca !== null && (lote.maiorLance ?? 0) > lideranca.valor
+
+  if (lideranca && lideranca.arrematanteId !== arrematante?.id) {
+    setLideranca(null)
+    setRecibo(null)
+  } else if (liderando && lote.maiorLance! > (lideranca?.valor ?? 0)) {
+    setLideranca({ arrematanteId: arrematante.id, valor: lote.maiorLance! })
+  }
+  if (superado && recibo) setRecibo(null)
 
   const erroDoCampo = erroDoValor === FALTA_ARREMATANTE && arrematante ? '' : erroDoValor
 
@@ -97,6 +110,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
       const aceito = await darLance(lote.id, pedido.arrematante.id, pedido.valor)
       setTexto('')
       setRecibo({ ...aceito, nome: pedido.arrematante.nome })
+      setLideranca({ arrematanteId: pedido.arrematante.id, valor: aceito.valor })
     } catch (erro) {
       const porValor =
         erro instanceof ErroApi && ['SuperadoPorOutroLance', 'ValorAbaixoDoMinimo'].includes(erro.codigo)
@@ -113,6 +127,12 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
     <div
       className={`z-10 space-y-2 ${aberto ? 'sticky bottom-0 max-h-[75dvh] overflow-y-auto lg:static lg:max-h-none' : ''} ${className}`}
     >
+      {superado && (
+        <p role="alert" className="rounded-xl border border-red-500 bg-status-urgent/30 p-3 text-sm font-bold">
+          Seu lance foi superado
+        </p>
+      )}
+
       {recibo && (
         <div ref={quadroDoRecibo} tabIndex={-1} role="status" className="rounded-xl bg-status-success p-3 text-sm">
           <p className="font-bold">Lance registrado</p>
