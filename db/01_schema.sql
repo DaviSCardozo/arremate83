@@ -44,9 +44,6 @@ CREATE TABLE lotes (
     CONSTRAINT ck_lotes_prorrogacao       CHECK (encerramento >= encerramento_original)
 );
 
--- Lista de lotes abertos ordenada pelo encerramento mais próximo.
-CREATE INDEX ix_lotes_encerramento ON lotes (encerramento);
-
 -- ---------------------------------------------------------------------------
 -- Lances: histórico imutável das ofertas
 -- ---------------------------------------------------------------------------

@@ -8,8 +8,12 @@
 | `uq_lances_lote_valor (lote_id, valor)` | Impede dois lances iguais no lote e acha o maior lance lendo o índice de trás para frente. |
 | `ix_lances_lote_data (lote_id, data_hora DESC)` | Histórico do lote e contagem de lances. |
 | `ix_lances_arrematante_lote_data (arrematante_id, lote_id, data_hora)` | Consulta de suspeitos: já entrega as linhas na ordem da janela. Também cobre a chave estrangeira. |
-| `ix_lotes_encerramento (encerramento)` | Ordenação da lista de lotes da API pelo encerramento. |
 | `uq_arrematantes_documento`, `uq_arrematantes_email` | Unicidade de documento e de e-mail (sem diferenciar maiúsculas). |
+
+### Por que `encerramento` não tem índice
+
+O índice `ix_lotes_encerramento` saiu porque a lista de lotes passou a ordenar primeiro pela situação, calculada na view,
+e nenhum plano da API nem de `consultas.sql` o usava, com a carga ou com o volume abaixo.
 
 ### Por que `tipo` não tem índice
 
@@ -47,11 +51,11 @@ O lote 6 é da carga: tem 10 lances, gravados juntos. Um lote com os lances espa
 | Maior lance do lote (caminho do lance, uma execução) | `uq_lances_lote_valor` | 0,061 ms |
 | Suspeitos (consulta 5) | `ix_lances_arrematante_lote_data`, sem ler a tabela `lances` | 260,584 ms |
 | Lotes abertos (consulta 1) | `uq_lances_lote_valor` e `ix_lances_lote_data` | 79,514 ms |
-| Lista de lotes da API, sem filtro | `ix_lotes_encerramento` para ordenar, mais os dois de lance | 81,956 ms |
+| Lista de lotes da API, sem filtro | `uq_lances_lote_valor` e `ix_lances_lote_data`; a ordenação é feita em memória | 87,084 ms |
 
-O filtro por situação é calculado na view, linha a linha, então não usa índice. Na consulta 1 o PostgreSQL leu a
-tabela `lotes` inteira e ordenou depois, sem usar `ix_lotes_encerramento`. A consulta 5 lê todos os lances por
-natureza: o índice evita a ordenação, não a leitura.
+O filtro por situação é calculado na view, linha a linha, então não usa índice. Na consulta 1 e na lista da API o
+PostgreSQL leu a tabela `lotes` inteira e ordenou depois. A consulta 5 lê todos os lances por natureza: o índice evita
+a ordenação, não a leitura.
 
 ## Como o volume foi gerado
 
