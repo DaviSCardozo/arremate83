@@ -1,7 +1,8 @@
-import { ArrowLeft, Gavel } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Arrematante, Lote, Tipo } from './api'
 import imovel from './assets/imovel.svg'
+import logo from './assets/logo.webp'
 import veiculo from './assets/veiculo.svg'
 import { contagem, duracao, encerraHoje, NOME_DA_SITUACAO, reais } from './util'
 
@@ -24,7 +25,7 @@ export function Cabecalho({ arrematantes, arrematante, escolher, falhou, voltar,
           </Link>
         )}
         <Link to="/" className={`items-center gap-2 text-xl font-bold ${naSala ? 'hidden sm:flex' : 'flex'}`}>
-          <Gavel aria-hidden className="size-6 text-brand-gold" />
+          <img src={logo} alt="" width={202} height={168} className="h-10 w-auto" />
           <span className="leading-none">
             Arremate<span className="text-brand-gold">83</span>
             <span className="mt-1 block text-[10px] font-normal tracking-widest text-text-secondary uppercase">
