@@ -7,6 +7,8 @@ export interface Lote {
   tipo: Tipo
   titulo: string
   descricao: string
+  /** Nome do arquivo em /lotes/, quando o lote tem foto. */
+  imagem: string | null
   valorInicial: number
   incrementoMinimo: number
   abertura: string

@@ -93,6 +93,7 @@ services:
       ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
     volumes:
       - ./db:/db:ro
+      - ./web/public/lotes:/web/public/lotes:ro
     depends_on:
       db:
         condition: service_healthy

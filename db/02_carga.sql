@@ -97,6 +97,28 @@ FROM relogio, LATERAL (VALUES
      7000, 200, interval '-2 months -7 days', interval '-2 months -1 day', '0')
 ) AS v (tipo, titulo, descricao, valor_inicial, incremento, abre, fecha, prorrogado);
 
+-- Fotos ilustrativas, por tipo e cor: lotes parecidos repetem a foto.
+UPDATE lotes SET imagem = f.nome || '.webp'
+FROM (VALUES
+    ('Hatch%prata',     'hatch-prata'),
+    ('Hatch%vermelho',  'hatch-vermelho'),
+    ('Sedan%preto',     'sedan-preto'),
+    ('Sedan%branco',    'sedan-branco'),
+    ('Picape diesel%',  'picape-cinza'), -- o título não diz a cor
+    ('Picape%prata',    'picape-prata'),
+    ('Furgão%branco',   'furgao-branco'),
+    ('SUV%cinza',       'suv-cinza'),
+    ('Caminhão%azul',   'caminhao-azul'),
+    ('Apartamento%',    'apartamento'),
+    ('Casa%',           'casa'),
+    ('Sala comercial%', 'sala-comercial'),
+    ('Galpão%',         'galpao'),
+    ('Terreno%',        'terreno'),
+    ('Van%',            'furgao-branco'),
+    ('Kitnet%',         'apartamento')
+) AS f (titulo, nome)
+WHERE lotes.titulo LIKE f.titulo;
+
 -- ---------------------------------------------------------------------------
 -- Lances: lote (título), arrematante (documento), valor e há quanto tempo foi dado.
 -- LEFT JOIN de propósito: título ou documento errado vira NULL e a carga falha.

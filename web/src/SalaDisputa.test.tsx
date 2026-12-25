@@ -72,6 +72,16 @@ test('valida o mínimo, exige confirmação e mostra o recibo', async () => {
   expect(envios).toEqual([{ arrematanteId: 1, valor: 1600 }])
 })
 
+test.each([
+  ['ABERTO', 'Nenhum lance registrado ainda. Seja o primeiro a ofertar.'],
+  ['AGENDADO', 'Os lances começam na abertura do lote.'],
+  ['SEM_ARREMATANTE', 'Lote encerrado sem lances.'],
+] as const)('lote %s sem lances: o histórico explica a situação', async (situacao, texto) => {
+  abrir('/lotes/7', (url) => resposta(url.pathname.endsWith('/lances') ? [] : umLote({ situacao })))
+  const historico = (await screen.findByRole('heading', { name: 'Histórico de lances' })).parentElement!
+  expect(within(historico).getByText(texto)).toBeTruthy()
+})
+
 test('lote agendado mostra quando abre e desabilita o formulário', async () => {
   const abertura = new Date(Date.now() + 3_600_000).toISOString()
   abrir('/lotes/7', (url) =>

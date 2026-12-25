@@ -22,10 +22,15 @@ export function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<ListaDeLotes selecao={selecao} />} />
-      <Route path="/lotes/:id" element={<SalaDisputa selecao={selecao} />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<ListaDeLotes selecao={selecao} />} />
+        <Route path="/lotes/:id" element={<SalaDisputa selecao={selecao} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <footer className="px-4 py-6 text-center text-sm text-text-muted">
+        Projeto de teste técnico, com dados fictícios. As fotos são ilustrativas e não mostram os bens dos lotes.
+      </footer>
+    </>
   )
 }

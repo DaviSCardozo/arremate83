@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Arrematante, Lote, Tipo } from './api'
+import type { Arrematante, Lote } from './api'
 import imovel from './assets/imovel.svg'
 import logo from './assets/logo.webp'
 import veiculo from './assets/veiculo.svg'
@@ -60,19 +61,25 @@ export function Cabecalho({ arrematantes, arrematante, escolher, falhou, voltar,
   )
 }
 
-export function Imagem({ tipo, className = 'aspect-video' }: { tipo: Tipo; className?: string }) {
+export function Imagem({ lote, className = 'aspect-video' }: { lote: Pick<Lote, 'tipo' | 'imagem'>; className?: string }) {
+  // Guarda qual arquivo falhou, e não só que falhou: a foto de outro lote é tentada de novo.
+  const [falhou, setFalhou] = useState<string | null>(null)
+  const foto = lote.imagem !== falhou ? lote.imagem : null
   return (
     <figure className="relative">
       <img
-        src={tipo === 'VEICULO' ? veiculo : imovel}
+        // Elemento novo a cada foto: um erro atrasado da anterior não vale para esta.
+        key={foto}
+        src={foto ? `/lotes/${foto}` : lote.tipo === 'VEICULO' ? veiculo : imovel}
+        onError={() => foto && setFalhou(foto)}
         alt=""
         width={320}
         height={180}
-        // contain: a ilustração nunca é cortada; o fundo repete o do SVG.
+        // contain: a foto ou o desenho nunca são cortados; o fundo repete o do SVG.
         className={`w-full bg-surface-hover object-contain ${className}`}
       />
       <figcaption className="absolute right-2 bottom-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-text-secondary">
-        Imagem ilustrativa
+        {foto ? 'Imagem meramente ilustrativa' : 'Imagem ilustrativa'}
       </figcaption>
     </figure>
   )

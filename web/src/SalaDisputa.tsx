@@ -74,7 +74,7 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
       <main className="mx-auto flex max-w-6xl flex-col gap-2 px-4 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-4 lg:py-4">
         <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <div className="-mx-4 overflow-hidden lg:mx-0 lg:rounded-xl">
-            <Imagem tipo={lote.tipo} className="h-36 sm:h-56 lg:aspect-video lg:h-auto" />
+            <Imagem lote={lote} className="h-36 sm:h-56 lg:aspect-video lg:h-auto" />
           </div>
           <h1 className="text-xl font-bold break-words lg:text-2xl">{lote.titulo}</h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
@@ -125,7 +125,13 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
             Histórico de lances
           </h2>
           {lances.length === 0 ? (
-            <p className="text-text-secondary">Nenhum lance registrado ainda. Seja o primeiro a ofertar.</p>
+            <p className="text-text-secondary">
+              {lote.situacao === 'AGENDADO'
+                ? 'Os lances começam na abertura do lote.'
+                : lote.situacao === 'SEM_ARREMATANTE'
+                  ? 'Lote encerrado sem lances.'
+                  : 'Nenhum lance registrado ainda. Seja o primeiro a ofertar.'}
+            </p>
           ) : (
             <ol className="space-y-1">
               {lances.map((lance, posicao) => (
