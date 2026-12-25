@@ -85,20 +85,20 @@ Os nomes de teste abaixo rodam com os dois comandos acima. Os comandos `psql` us
 | Regra 3: o líder não cobre o próprio lance | [RegrasDeLance.cs](api/src/Leilao.Dominio/RegrasDeLance.cs) | `Recusa_lance_de_quem_ja_tem_o_maior`, [`Clique_duplo_registra_um_so_lance`](api/testes/Leilao.Testes/Integracao/LancesTestes.cs) |
 | Regra 4: lances simultâneos | [LancesDados.cs](api/src/Leilao.Dados/LancesDados.cs) | [`Dez_lances_diferentes_o_maior_sempre_entra_e_o_historico_respeita_as_regras`](api/testes/Leilao.Testes/Integracao/FilaDeLancesTestes.cs) |
 | Regra 5: vencedor ou sem arrematante | [view `lotes_resumo`](db/01_schema.sql) | [`Calcula_a_situacao_e_filtra_por_ela_e_pelo_tipo`](api/testes/Leilao.Testes/Integracao/LotesTestes.cs). Na tela, sem formulário e com "(Vencedor)": [`lote encerrado mostra só o resultado, com o vencedor no histórico`](web/src/SalaDisputa.test.tsx) |
-| Regra 6: prorrogação de 2 minutos | [RegrasDeLance.cs](api/src/Leilao.Dominio/RegrasDeLance.cs) | `Lance_com_exatamente_dois_minutos_restantes_soma_dois_minutos`, [`Lance_na_janela_final_prorroga_o_lote`](api/testes/Leilao.Testes/Integracao/LancesTestes.cs) |
+| Regra 6: prorrogação de 2 minutos (além do obrigatório) | [RegrasDeLance.cs](api/src/Leilao.Dominio/RegrasDeLance.cs) | `Lance_com_exatamente_dois_minutos_restantes_soma_dois_minutos`, [`Lance_na_janela_final_prorroga_o_lote`](api/testes/Leilao.Testes/Integracao/LancesTestes.cs) |
 | Cinco endpoints, mais `GET /arrematantes` (só id e nome) | [Controllers](api/src/Leilao.Api/Controllers) | `/swagger` e [requisicoes.http](api/requisicoes.http) |
 | Erros em Problem Details, com `codigo` | [Erros.cs](api/src/Leilao.Api/Erros.cs) | [`Recusa_pelas_regras_com_422`](api/testes/Leilao.Testes/Integracao/LancesTestes.cs), [`Recusa_consulta_invalida`](api/testes/Leilao.Testes/Integracao/LotesTestes.cs) |
 | Controllers, regras e dados separados | [Api](api/src/Leilao.Api), [Dominio](api/src/Leilao.Dominio), [Dados](api/src/Leilao.Dados) | [Leilao.Dominio.csproj](api/src/Leilao.Dominio/Leilao.Dominio.csproj) não tem dependências |
 | Tabelas, restrições e índices | [01_schema.sql](db/01_schema.sql) | `docker compose exec db psql -U leilao -d arremate83 -c "\d lances"` |
-| Carga com pelo menos 15 lotes e 80 lances, conferida pelas regras | [02_carga.sql](db/02_carga.sql) | `docker compose exec db psql -U leilao -d arremate83 -c "SELECT (SELECT count(*) FROM lotes) AS lotes, (SELECT count(*) FROM lances) AS lances"` |
+| Carga com pelo menos 15 lotes e 80 lances, conferida pelas regras | [02_carga.sql](db/02_carga.sql) | `docker compose exec db psql -U leilao -d arremate83 -c "SELECT (SELECT count(*) FROM lotes) AS lotes, (SELECT count(*) FROM lances) AS lances" -c "SELECT situacao, count(*) FROM lotes_resumo GROUP BY situacao"` |
 | Seis consultas em SQL | [consultas.sql](consultas.sql) | Comandos logo abaixo da tabela |
 | Índices e `EXPLAIN` | [docs/sql.md](docs/sql.md) | `docker compose exec db psql -U leilao -d arremate83 -c "EXPLAIN ANALYZE SELECT * FROM lances WHERE lote_id = 6 ORDER BY data_hora DESC"` |
 | Lista com filtros, guardados no endereço | [ListaDeLotes.tsx](web/src/ListaDeLotes.tsx) | [`lê os filtros da URL e ignora valor que não é opção`](web/src/LotesList.test.tsx) |
 | Detalhe: maior lance, contagem, histórico e formulário | [SalaDisputa.tsx](web/src/SalaDisputa.tsx) | [`valida o mínimo, exige confirmação e mostra o recibo`](web/src/SalaDisputa.test.tsx) |
 | Validação e mensagens de erro | [FormularioLance.tsx](web/src/FormularioLance.tsx) | [`no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia sozinho`, `no 422 por valor preenche o campo com o mínimo informado pela API`](web/src/ConflitoLance.test.tsx) |
 | Estados de carregando, vazio e erro | [ListaDeLotes.tsx](web/src/ListaDeLotes.tsx), [SalaDisputa.tsx](web/src/SalaDisputa.tsx) | Carregando e vazio: [`carrega, filtra pela URL e mostra a lista vazia`](web/src/LotesList.test.tsx). Erro: `docker compose stop api`, recarregue a página e depois `docker compose start api` |
-| Atualização sem recarregar (SignalR; consulta periódica como reserva) | [ganchos.ts](web/src/ganchos.ts), [LotesHub.cs](api/src/Leilao.Api/LotesHub.cs) | [`queda volta aos 3 s; ao reconectar entra no grupo e consulta na hora`](web/src/TempoReal.test.tsx), [`Avisa_o_lance_aceito_depois_do_commit_e_nao_avisa_o_recusado`](api/testes/Leilao.Testes/Integracao/TempoRealTestes.cs). Na tela: abra o mesmo lote em duas janelas, escolha um arrematante diferente em cada uma e dê um lance em cada; a primeira mostra "Seu lance foi superado" |
-| Disputa simulada | [disputa.mjs](scripts/disputa.mjs) | `docker compose run --rm disputa` |
+| Atualização sem recarregar (SignalR, além do obrigatório; consulta periódica como reserva) | [ganchos.ts](web/src/ganchos.ts), [LotesHub.cs](api/src/Leilao.Api/LotesHub.cs) | [`queda volta aos 3 s; ao reconectar entra no grupo e consulta na hora`](web/src/TempoReal.test.tsx), [`Avisa_o_lance_aceito_depois_do_commit_e_nao_avisa_o_recusado`](api/testes/Leilao.Testes/Integracao/TempoRealTestes.cs). Na tela: abra o mesmo lote em duas janelas, escolha um arrematante diferente em cada uma e dê um lance em cada; a primeira mostra "Seu lance foi superado" |
+| Disputa simulada (além do obrigatório) | [disputa.mjs](scripts/disputa.mjs) | `docker compose run --rm disputa` |
 | Testes das regras 1 a 4 | [RegrasDeLanceTestes.cs](api/testes/Leilao.Testes/RegrasDeLanceTestes.cs) | `docker compose run --rm --build testes-api` |
 | Teste de concorrência | [FilaDeLancesTestes.cs](api/testes/Leilao.Testes/Integracao/FilaDeLancesTestes.cs) | `Dez_lances_do_mesmo_valor_so_um_entra`: 1 aceito e 9 com 409 |
 | Testes do front: conflito, valor mínimo, contagem e lista vazia | [web/src](web/src) (`*.test.tsx`) | `docker compose run --rm --build testes-web` |
@@ -119,11 +119,17 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 
 ## Decisões
 
+- **Tecnologias.**
+  - .NET 10: versão com suporte.
+  - Dapper: SQL visível, inclusive a trava.
+  - React com TypeScript: os dados da API têm tipo no front.
+  - SignalR: já faz parte do ASP.NET Core.
 - **Trava `FOR UPDATE` no lote.** Cada lance abre uma transação, trava a linha do lote e só então lê o maior lance e a
   hora (`clock_timestamp()`), valida, grava e, se for o caso, prorroga. Lotes diferentes não esperam um pelo outro. A
   restrição única `(lote_id, valor)` é a segunda proteção.
-- **Regra 4 como fila.** Lances do mesmo lote são avaliados um de cada vez, sobre o resultado do anterior. O segundo é
-  aceito se ainda superar o novo maior lance mais o incremento: a maior oferta não se perde.
+- **Regra 4 como fila.** O enunciado diz que apenas um é aceito. Interpretei assim: entre lances que disputam o mesmo
+  valor, só um entra. Lances do mesmo lote são avaliados um de cada vez, sobre o resultado do anterior. O segundo é
+  aceito se ainda alcançar o novo maior lance mais o incremento; assim, uma oferta maior que respeite o incremento não se perde.
 
   Exemplo com maior lance de R$ 50.000 e incremento de R$ 1.000:
 
@@ -162,20 +168,28 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
   mostram a mesma mensagem ("O valor mudou"), com o próximo lance.
 - **Situação calculada, não gravada.** A view `lotes_resumo` compara as datas com o relógio do banco: não há coluna
   para ficar desatualizada nem rotina para encerrar lotes.
-- **Dapper.** O SQL fica escrito e visível, inclusive a trava e a ordem das leituras.
 - **Prorrogação de 2 minutos (implementada).** Um lance aceito quando faltam 2 minutos ou menos soma 2 minutos ao
   encerramento. `encerramento_original` não muda. O tempo vem de `PRORROGACAO_SEGUNDOS`.
 
 ## Limitações
 
 - Não há login: o `arrematanteId` enviado é aceito como verdadeiro, e qualquer pessoa também pode criar lotes.
+- Arrematantes só entram pela carga.
 - A API exige encerramento pelo menos 1 segundo depois da abertura.
 - Os avisos do SignalR ficam na memória de uma instância; com várias, seria preciso um backplane (Redis, por exemplo).
+
+## O que eu faria diferente com mais tempo
+
+- Migrations: hoje o schema só roda na criação do banco, e mudar uma coluna exige recriá-lo ou rodar `ALTER TABLE` à mão.
+- Login, com o arrematante vindo da sessão e não do corpo do pedido.
+- `lock_timeout`, para a fila do lote não ficar esperando uma transação presa.
+- Paginação em `GET /lotes` e no histórico, que hoje devolvem tudo.
+- Teste de ponta a ponta no navegador e a comparação de concorrência dentro do repositório.
 
 ## Próximos passos
 
 - Lance automático até um limite definido pela pessoa.
-- `Idempotency-Key`, para repetir um envio sem risco de duplicar.
+- `Idempotency-Key`. Hoje um lance repetido é recusado e não duplica. Com a chave, a API devolveria o resultado original.
 - Pós-arremate.
 - Custo total com taxas.
 
