@@ -1,6 +1,6 @@
 # Créditos das fotos
 
-Todas vêm do Pexels, sob a [Licença Pexels](https://www.pexels.com/license/). Foram reduzidas, convertidas para WebP e tiveram os metadados removidos. Marcas que aparecem nelas são dos seus donos.
+Todas vêm do Pexels, sob a [Licença Pexels](https://www.pexels.com/license/). A do caminhão foi recortada. Foram reduzidas, convertidas para WebP e tiveram os metadados removidos. Marcas que aparecem nelas são dos seus donos.
 
 | Arquivo (em `web/public/lotes`) | Autor | Origem | Licença |
 |---|---|---|---|
