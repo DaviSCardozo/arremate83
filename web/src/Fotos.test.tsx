@@ -8,10 +8,12 @@ const foto = (raiz: ParentNode) => raiz.querySelector('figure img')!
 test('sem foto ou com falha mostra o desenho, e o lote seguinte não herda a falha', () => {
   const { container, rerender } = render(<Imagem lote={umLote({ imagem: 'lote-1.webp' })} />)
   expect(foto(container).getAttribute('src')).toBe('/lotes/lote-1.webp')
+  expect(screen.getByText('Imagem meramente ilustrativa')).toBeTruthy()
 
   fireEvent.error(foto(container))
   const desenho = foto(container).getAttribute('src')
   expect(desenho).not.toContain('lote-1.webp')
+  expect(screen.getByText('Imagem ilustrativa')).toBeTruthy()
   // O desenho falhando também não volta a tentar a foto.
   fireEvent.error(foto(container))
   expect(foto(container).getAttribute('src')).toBe(desenho)

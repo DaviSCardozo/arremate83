@@ -79,7 +79,7 @@ export function Imagem({ lote, className = 'aspect-video' }: { lote: Pick<Lote, 
         className={`w-full bg-surface-hover object-contain ${className}`}
       />
       <figcaption className="absolute right-2 bottom-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-text-secondary">
-        Imagem ilustrativa
+        {foto ? 'Imagem meramente ilustrativa' : 'Imagem ilustrativa'}
       </figcaption>
     </figure>
   )
