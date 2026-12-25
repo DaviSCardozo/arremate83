@@ -80,7 +80,6 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
 
   let aviso = ''
   if (lote.situacao === 'AGENDADO') aviso = 'Os lances começam na abertura do lote.'
-  else if (lote.situacao !== 'ABERTO') aviso = 'O lote já encerrou.'
   else if (zerado) aviso = 'Verificando resultado. Aguarde.'
   else if (!arrematante) aviso = 'Escolha em "Dar lances como" quem vai ofertar.'
   else if (liderando) aviso = 'O maior lance já é seu. Aguarde outro lance para ofertar de novo.'

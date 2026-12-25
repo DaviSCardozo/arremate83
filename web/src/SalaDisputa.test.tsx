@@ -112,3 +112,23 @@ test('lote arrematado mostra "Valor final" na lista e na sala', async () => {
   expect(await screen.findByText('Valor final')).toBeTruthy()
   expect(screen.queryByText(/Lance atual/)).toBeNull()
 })
+
+test('lote encerrado mostra só o resultado, com o vencedor no histórico', async () => {
+  localStorage.setItem('arremate83.arrematante', '1')
+  let lote = umLote({ maiorLance: 1000, liderId: 1, quantidadeLances: 1, lanceMinimo: 1100 })
+  const lances = [{ id: 1, arrematanteId: 1, valor: 1000, dataHora: '2026-01-02T15:04:05Z' }]
+  abrir('/lotes/7', (url) => resposta(url.pathname.endsWith('/lances') ? lances : lote))
+  expect(await screen.findByText(/\(Líder\)/)).toBeTruthy()
+  expect(screen.getByRole('form', { name: 'Dar lance' })).toBeTruthy()
+
+  // Superado por outra pessoa no último instante e o lote já veio encerrado.
+  lote = { ...lote, situacao: 'ARREMATADO', maiorLance: 1100, liderId: 2 }
+  lances.unshift({ id: 2, arrematanteId: 2, valor: 1100, dataHora: '2026-01-02T15:05:00Z' })
+  fireEvent(document, new Event('visibilitychange'))
+
+  expect(await screen.findByText(/\(Vencedor\)/)).toBeTruthy()
+  expect(screen.queryByText(/\(Líder\)/)).toBeNull()
+  expect(screen.getByText(/^Arrematado por Caio Furtado/)).toBeTruthy()
+  expect(screen.queryByRole('form', { name: 'Dar lance' })).toBeNull()
+  expect(screen.queryByText('Seu lance foi superado')).toBeNull()
+})

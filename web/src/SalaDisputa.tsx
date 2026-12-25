@@ -53,6 +53,7 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
   const { lote, lances } = dados
   const liderando = selecao.arrematante !== undefined && selecao.arrematante.id === lote.liderId
   const prorrogado = Date.parse(lote.encerramento) > Date.parse(lote.encerramentoOriginal)
+  const encerrado = !contagem(lote).correndo
 
   return (
     <>
@@ -124,7 +125,7 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
                 >
                   <span className="font-semibold text-text-primary tabular-nums">{reais(lance.valor)}</span>
                   <span className={posicao === 0 ? 'font-semibold text-brand-gold' : ''}>
-                    {nomeDe(lance.arrematanteId)} {posicao === 0 && '(Líder)'}
+                    {nomeDe(lance.arrematanteId)} {posicao === 0 && (encerrado ? '(Vencedor)' : '(Líder)')}
                   </span>
                   <span className="text-xs text-text-muted tabular-nums">{dataHora(lance.dataHora)}</span>
                 </li>
@@ -141,13 +142,16 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
           </p>
         </div>
 
-        <FormularioLance
-          key={lote.id}
-          lote={lote}
-          arrematante={selecao.arrematante}
-          atualizar={atualizar}
-          className="-mx-4 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:mx-0"
-        />
+        {/* Lote encerrado só mostra o resultado. */}
+        {!encerrado && (
+          <FormularioLance
+            key={lote.id}
+            lote={lote}
+            arrematante={selecao.arrematante}
+            atualizar={atualizar}
+            className="-mx-4 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:mx-0"
+          />
+        )}
       </main>
     </>
   )
