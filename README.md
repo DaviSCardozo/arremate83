@@ -147,9 +147,9 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
       Note over A,B: João espera na fila
       A->>B: Maria - lê o maior lance e a hora, e valida
       A->>B: Maria - INSERT do lance e COMMIT
+      B-->>A: trava liberada para João
       A-->>M: 201 aceito
       A-)T: SignalR - o lote mudou (só o id)
-      B-->>A: trava liberada para João
       A->>B: João - lê o maior lance (R$ 51.000) e a hora
       Note over A: Mínimo agora é R$ 52.000. Os R$ 51.000 serviam na chegada
       A-->>J: 409 SuperadoPorOutroLance, lanceMinimo 52000
