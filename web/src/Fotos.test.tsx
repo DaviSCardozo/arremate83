@@ -31,6 +31,9 @@ test.each(['/', '/lotes/7'])('mostra a foto do lote em %s', async (rota) => {
     resposta(url.pathname.endsWith('/lances') ? [] : url.pathname === '/api/lotes' ? [lote] : lote),
   )
   await screen.findAllByText(lote.titulo)
+  expect(screen.getByRole('contentinfo').textContent).toBe(
+    'Projeto de teste técnico, com dados fictícios. As fotos são ilustrativas e não mostram os bens dos lotes.',
+  )
   const imagens = [...document.querySelectorAll('figure img')]
   // Na lista, o lote aparece no destaque e no cartão.
   expect(imagens.map((i) => i.getAttribute('src'))).toEqual(Array(rota === '/' ? 2 : 1).fill('/lotes/lote-7.webp'))

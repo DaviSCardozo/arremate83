@@ -182,9 +182,6 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
           ))}
         </ul>
       </main>
-      <footer className="px-4 py-6 text-center text-sm text-text-muted">
-        Arremate83 — Projeto de teste técnico, com dados fictícios.
-      </footer>
     </>
   )
 }
