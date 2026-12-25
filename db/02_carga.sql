@@ -104,7 +104,8 @@ FROM (VALUES
     ('Hatch%vermelho',  'hatch-vermelho'),
     ('Sedan%preto',     'sedan-preto'),
     ('Sedan%branco',    'sedan-branco'),
-    ('Picape%',         'picape-prata'), -- uma das picapes não diz a cor no título
+    ('Picape diesel%',  'picape-cinza'), -- o título não diz a cor
+    ('Picape%prata',    'picape-prata'),
     ('Furgão%branco',   'furgao-branco'),
     ('SUV%cinza',       'suv-cinza'),
     ('Caminhão%azul',   'caminhao-azul'),
