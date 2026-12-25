@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
@@ -79,17 +80,24 @@ public class TempoRealTestes(ApiFixture api)
     {
         var lote = await api.CriarLoteAsync();
         var tentativas = 0;
+        var falha = new InvalidOperationException("Aviso fora do ar.");
+        var log = new LogCapturado();
         using var servidor = Espiando((_, _) =>
         {
             tentativas++;
-            throw new InvalidOperationException("Aviso fora do ar.");
-        });
+            throw falha;
+        }).WithWebHostBuilder(host => host.ConfigureTestServices(servicos =>
+            servicos.AddSingleton<ILoggerProvider>(log)));
 
         var resposta = await servidor.CreateClient().PostAsJsonAsync(
             $"/lotes/{lote}/lances", new { arrematanteId = await api.CriarArrematanteAsync(), valor = 30_000 });
 
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
         Assert.Equal(1, tentativas);
+        // Sem o catch a resposta também seria 201: a exceção ficaria perdida na tarefa descartada.
+        var registro = Assert.Single(log.Registros, r => r.Erro == falha);
+        Assert.Equal(LogLevel.Warning, registro.Nivel);
+        Assert.Equal($"Falha ao avisar o lance do lote {lote}.", registro.Mensagem);
         var resumo = await api.Cliente.GetFromJsonAsync<JsonElement>($"/lotes/{lote}");
         Assert.Equal(30_000m, resumo.GetProperty("maiorLance").GetDecimal());
     }
@@ -98,6 +106,19 @@ public class TempoRealTestes(ApiFixture api)
         api.Api.WithWebHostBuilder(host => host.ConfigureTestServices(servicos =>
             servicos.AddSingleton<HubLifetimeManager<LotesHub>>(provedor => new AvisosEspiados(
                 provedor.GetRequiredService<ILogger<DefaultHubLifetimeManager<LotesHub>>>(), aoAvisar))));
+
+    private sealed class LogCapturado : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<(LogLevel Nivel, string Mensagem, Exception? Erro)> Registros { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Registros.Enqueue((logLevel, formatter(state, exception), exception));
+        public void Dispose() { }
+    }
 
     private sealed class AvisosEspiados(
         ILogger<DefaultHubLifetimeManager<LotesHub>> log, Action<string, object?[]> aoAvisar)
