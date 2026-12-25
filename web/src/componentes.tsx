@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
-import type { Arrematante, Lote } from './api'
+import { assinarDemora, estaDemorando, type Arrematante, type Lote } from './api'
 import imovel from './assets/imovel.svg'
 import logo from './assets/logo.webp'
 import veiculo from './assets/veiculo.svg'
@@ -57,7 +57,19 @@ export function Cabecalho({ arrematantes, arrematante, escolher, falhou, voltar,
           </select>
         </label>
       </div>
+      <Acordando />
     </header>
+  )
+}
+
+/** No cabeçalho e na janela de confirmação, que encobre o cabeçalho. */
+export function Acordando() {
+  return (
+    useSyncExternalStore(assinarDemora, estaDemorando) && (
+      <p role="status" className="px-4 pb-2 text-center text-sm font-semibold text-brand-gold">
+        O servidor está acordando. Pode levar cerca de um minuto.
+      </p>
+    )
   )
 }
 

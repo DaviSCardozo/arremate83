@@ -40,10 +40,15 @@ function Endereco() {
 }
 
 /** Troca o fetch por respostas em memória e abre o app na rota pedida. */
-export function abrir(rota: string, responder: (url: URL, opcoes?: RequestInit) => Response | Promise<Response>) {
+export function abrir(
+  rota: string,
+  responder: (url: URL, opcoes?: RequestInit) => Response | Promise<Response>,
+  // Falso: os arrematantes passam pelo responder, como o resto. Serve para a API inteira fora do ar.
+  arrematantesProntos = true,
+) {
   const api = vi.fn(async (caminho: string, opcoes?: RequestInit) => {
     const url = new URL(caminho, 'http://teste')
-    return url.pathname === '/api/arrematantes' ? resposta([CAIO, MARINA]) : responder(url, opcoes)
+    return arrematantesProntos && url.pathname === '/api/arrematantes' ? resposta([CAIO, MARINA]) : responder(url, opcoes)
   })
   vi.stubGlobal('fetch', api)
   render(

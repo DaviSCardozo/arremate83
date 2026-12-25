@@ -1,9 +1,11 @@
 import { HttpTransportType, HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { URL_DA_API } from './api'
+import { esquecerEspera, URL_DA_API } from './api'
 
 const INTERVALO = 3000
-const LIMITE = 10_000
+// API em outro endereço é hospedagem que dorme: a primeira resposta leva cerca de 1 min, e abortar
+// em 10 s mostraria erro enquanto ela acorda.
+const LIMITE = URL_DA_API === '/api' ? 10_000 : 70_000
 
 /**
  * Consulta agora e de novo depois de cada resposta (3 s, ou o que intervaloDe disser). Para com a aba oculta.
@@ -38,6 +40,8 @@ export function useConsulta<T>(
       // Sem controle, o cancelamento não é tratado como falha.
       controle = undefined
       emAndamento = pendente = false
+      // Aba oculta não consulta: a espera em aberto não pode virar aviso.
+      if (document.hidden) esquecerEspera()
       if (encerrado || document.hidden) return
       emAndamento = true
       let intervalo = INTERVALO

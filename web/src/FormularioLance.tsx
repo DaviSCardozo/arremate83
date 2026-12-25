@@ -1,6 +1,7 @@
 import { Gavel } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { darLance, ErroApi, type Arrematante, type LanceAceito, type Lote } from './api'
+import { Acordando } from './componentes'
 import { centavos, contagem, dataHora, escreverValor, lerValor, reais, somarIncrementos } from './util'
 
 interface Propriedades {
@@ -262,6 +263,7 @@ function Confirmacao({ titulo, pedido, minimo, enviando, cancelar, confirmar }: 
           Atenção: este valor passa de 1,5 vez o lance mínimo ({reais(minimo)}). Confira se não há erro de digitação.
         </p>
       )}
+      <Acordando />
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="botao-secundario" onClick={cancelar} disabled={enviando}>
           Cancelar

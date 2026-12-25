@@ -56,13 +56,37 @@ const sincronizar = (lote?: Lote) => {
   if (lote) diferenca = Date.parse(lote.horaServidor) - Date.now()
 }
 
+// Demora: a API não responde há 4 s. Pedido abortado, sem conexão ou 502/503/504 (hospedagem
+// acordando) não contam como resposta, então as novas tentativas não zeram a contagem.
+const DEMORA = 4000
+let espera: ReturnType<typeof setTimeout> | undefined
+let demorando = false
+const ouvintes = new Set<() => void>()
+
+export const estaDemorando = () => demorando
+export function assinarDemora(ouvinte: () => void) {
+  ouvintes.add(ouvinte)
+  return () => void ouvintes.delete(ouvinte)
+}
+function mostrarDemora(valor: boolean) {
+  demorando = valor
+  ouvintes.forEach((ouvinte) => ouvinte())
+}
+export function esquecerEspera() {
+  clearTimeout(espera)
+  espera = undefined
+  mostrarDemora(false)
+}
+
 async function pedir<T>(caminho: string, opcoes?: RequestInit): Promise<T> {
+  espera ??= setTimeout(() => mostrarDemora(true), DEMORA)
   let resposta: Response
   try {
     resposta = await fetch(URL_DA_API + caminho, opcoes)
   } catch {
     throw new ErroApi('SemConexao')
   }
+  if (![502, 503, 504].includes(resposta.status)) esquecerEspera()
   const corpo = await resposta.json().catch(() => null)
   if (!resposta.ok) throw new ErroApi(corpo?.codigo ?? 'ErroInterno', corpo?.detail, corpo?.lanceMinimo)
   if (corpo === null) throw new ErroApi('ErroInterno')
