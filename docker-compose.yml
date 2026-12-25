@@ -59,6 +59,22 @@ services:
       api:
         condition: service_healthy
 
+  # Só roda quando chamado: docker compose run --rm disputa
+  disputa:
+    profiles: [disputa]
+    image: node:24-alpine
+    environment:
+      # Só para montar o link da sala.
+      WEB_PORT: ${WEB_PORT:-8083}
+    volumes:
+      - ./scripts/disputa.mjs:/disputa.mjs:ro
+    command: [node, /disputa.mjs]
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+
   # Só roda quando chamado: docker compose run --rm --build testes-web
   testes-web:
     profiles: [testes]
