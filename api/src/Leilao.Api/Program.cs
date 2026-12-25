@@ -11,6 +11,13 @@ var prorrogacao = builder.Configuration.GetValue("Leilao:ProrrogacaoSegundos", 1
 if (prorrogacao < 0)
     throw new InvalidOperationException("Leilao__ProrrogacaoSegundos não pode ser negativo.");
 
+// CORS só para o front hospedado em outro endereço. Sem a variável, fica desligado.
+// O header Origin não tem barra no fim.
+var corsOrigem = builder.Configuration["CORS_ORIGEM"]?.Trim().TrimEnd('/');
+if (!string.IsNullOrEmpty(corsOrigem))
+    builder.Services.AddCors(opcoes => opcoes.AddDefaultPolicy(politica =>
+        politica.WithOrigins(corsOrigem).AllowAnyMethod().AllowAnyHeader()));
+
 ConfiguracaoDoDapper.Aplicar();
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(conexao));
 builder.Services.AddSingleton<LotesDados>();
@@ -24,6 +31,9 @@ builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = Er
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Antes de tudo, para as respostas de erro também saírem com o cabeçalho.
+if (!string.IsNullOrEmpty(corsOrigem)) app.UseCors();
 
 // Pedido recusado pelo servidor (corpo grande demais, por exemplo) não é erro interno.
 app.UseExceptionHandler(new ExceptionHandlerOptions
