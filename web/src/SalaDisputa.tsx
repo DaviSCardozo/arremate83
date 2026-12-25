@@ -1,17 +1,29 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { ErroApi, listarLances, obterLote } from './api'
 import { Cabecalho, Cronometro, Imagem, SeloHoje, type Selecao } from './componentes'
 import { FormularioLance } from './FormularioLance'
-import { useConsulta, useRelogio } from './ganchos'
+import { useAvisoDoLote, useConsulta, useRelogio } from './ganchos'
 import { agio, contagem, dataHora, NOME_DO_TIPO, reais, rotuloDoValor } from './util'
 
 export function SalaDisputa({ selecao }: { selecao: Selecao }) {
   const id = useParams().id!
   const filtros: string = useLocation().state?.filtros ?? ''
-  const { dados, erro, atualizar } = useConsulta(id, async (signal) => {
-    const [lote, lances] = await Promise.all([obterLote(id, signal), listarLances(id, signal)])
-    return { lote, lances }
+  const conectado = useRef(false)
+  const { dados, erro, atualizar, avisar } = useConsulta(
+    id,
+    async (signal) => {
+      const [lote, lances] = await Promise.all([obterLote(id, signal), listarLances(id, signal)])
+      return { lote, lances }
+    },
+    false,
+    // Conectado, o lance chega por aviso. O encerramento não gera aviso: no zero, volta aos 3 s.
+    ({ lote }) => (conectado.current && !contagem(lote).zerado ? 15_000 : 3000),
+  )
+  // Ao conectar (ou reconectar) e ao cair, consulta na hora.
+  useAvisoDoLote(dados?.lote.id, avisar, (agora) => {
+    conectado.current = agora
+    void atualizar()
   })
   useRelogio()
 

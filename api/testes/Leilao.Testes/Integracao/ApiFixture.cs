@@ -26,6 +26,7 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public NpgsqlDataSource Banco { get; private set; } = null!;
     public HttpClient Cliente { get; private set; } = null!;
+    public WebApplicationFactory<Program> Api => _api!;
 
     public async Task InitializeAsync()
     {

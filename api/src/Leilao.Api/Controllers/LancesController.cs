@@ -3,6 +3,7 @@ using Leilao.Api;
 using Leilao.Dados;
 using Leilao.Dominio;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Leilao.Api.Controllers;
 
@@ -12,13 +13,17 @@ public sealed record NovoLanceRequisicao(
 
 [ApiController]
 [Route("lotes/{id}/lances")]
-public sealed class LancesController(LancesDados lances) : ControllerBase
+public sealed class LancesController(
+    LancesDados lances, IHubContext<LotesHub> hub, ILogger<LancesController> log) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<LanceAceito>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Registrar(long id, NovoLanceRequisicao requisicao)
     {
         var resultado = await lances.RegistrarAsync(id, new Oferta(requisicao.ArrematanteId!.Value, requisicao.Valor));
+
+        // Aqui o COMMIT já aconteceu. Sem await: o aviso não atrasa nem derruba a resposta.
+        if (resultado is LanceAceito) _ = AvisarAsync(id);
 
         return resultado switch
         {
@@ -46,6 +51,19 @@ public sealed class LancesController(LancesDados lances) : ControllerBase
     {
         var historico = await lances.ListarAsync(id);
         return historico is null ? this.LoteNaoEncontrado() : Ok(historico);
+    }
+
+    // Sem o cancelamento da requisição: quem deu o lance pode ter saído, os outros não.
+    private async Task AvisarAsync(long loteId)
+    {
+        try
+        {
+            await hub.Clients.Group(LotesHub.Grupo(loteId)).SendAsync(LotesHub.Aviso, loteId);
+        }
+        catch (Exception erro)
+        {
+            log.LogWarning(erro, "Falha ao avisar o lance do lote {LoteId}.", loteId);
+        }
     }
 
     private static string Explicacao(MotivoDaRecusa motivo) => motivo switch
