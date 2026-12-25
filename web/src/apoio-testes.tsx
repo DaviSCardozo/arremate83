@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { act, render } from '@testing-library/react'
+import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
 import { vi } from 'vitest'
 import type { Lote } from './api'
 import { App } from './App'
@@ -28,7 +28,13 @@ export const umLote = (dados: Partial<Lote> = {}): Lote => ({
 
 export const resposta = (corpo: unknown, status = 200) => Response.json(corpo, { status })
 
+let navegar: NavigateFunction
+
+/** Muda de rota sem passar por nenhum link da tela, como o avançar e o voltar do navegador. */
+export const irPara = (rota: string) => act(async () => void navegar(rota))
+
 function Endereco() {
+  navegar = useNavigate()
   return <output data-testid="endereco">{useLocation().search}</output>
 }
 

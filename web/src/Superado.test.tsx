@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import type { Lote } from './api'
-import { abrir, resposta, umLote } from './apoio-testes'
+import { abrir, irPara, resposta, umLote } from './apoio-testes'
 
 const AVISO = 'Seu lance foi superado'
 const semLances = { maiorLance: null, liderId: null, lanceMinimo: 1000 }
@@ -77,20 +77,25 @@ test('quem já liderava ao abrir a página é avisado; trocar de arrematante nã
 })
 
 test('trocar de lote não dispara o aviso', async () => {
-  const lotes = [
-    umLote(lideradoPor(1, 1000)),
-    umLote({ id: 8, titulo: 'Hatch 1.0 2019 prata', ...lideradoPor(2, 5000) }),
-  ]
-  abrir('/lotes/7', (url) => {
-    if (url.pathname === '/api/lotes') return resposta(lotes)
+  const hatch = umLote({ id: 8, titulo: 'Hatch 1.0 2019 prata', ...lideradoPor(2, 5000) })
+  let entregarHatch = () => {}
+  const hatchPedido = new Promise<void>((entregar) => (entregarHatch = entregar))
+  abrir('/lotes/7', async (url) => {
     if (url.pathname.endsWith('/lances')) return resposta([])
-    return resposta(lotes.find((l) => url.pathname === `/api/lotes/${l.id}`))
+    if (url.pathname !== '/api/lotes/8') return resposta(umLote(lideradoPor(1, 1000)))
+    await hatchPedido
+    return resposta(hatch)
   })
-  const pessoa = userEvent.setup()
   expect(await screen.findByText('Você está liderando')).toBeTruthy()
 
-  await pessoa.click(screen.getByRole('link', { name: 'Voltar' }))
-  await pessoa.click(await screen.findByRole('link', { name: 'Entrar na disputa: Hatch 1.0 2019 prata' }))
+  // Direto de um lote para o outro: a sala continua montada.
+  await irPara('/lotes/8')
+  // Enquanto o outro lote não chega, nada do anterior fica na tela.
+  expect(screen.queryByText('Sedan 2.0 2018 preto')).toBeNull()
+  expect(screen.queryByText('Você está liderando')).toBeNull()
+
+  entregarHatch()
   expect(await telaMostra('5\\.000,00')).toBeTruthy()
+  // A liderança no lote 7 (R$ 1.000) não vale no lote 8: ninguém foi superado aqui.
   expect(screen.queryByText(AVISO)).toBeNull()
 })
