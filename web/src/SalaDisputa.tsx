@@ -125,7 +125,13 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
             Histórico de lances
           </h2>
           {lances.length === 0 ? (
-            <p className="text-text-secondary">Nenhum lance registrado ainda. Seja o primeiro a ofertar.</p>
+            <p className="text-text-secondary">
+              {lote.situacao === 'AGENDADO'
+                ? 'Os lances começam na abertura do lote.'
+                : lote.situacao === 'SEM_ARREMATANTE'
+                  ? 'Lote encerrado sem lances.'
+                  : 'Nenhum lance registrado ainda. Seja o primeiro a ofertar.'}
+            </p>
           ) : (
             <ol className="space-y-1">
               {lances.map((lance, posicao) => (
