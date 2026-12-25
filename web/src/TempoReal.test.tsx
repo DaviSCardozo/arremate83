@@ -14,6 +14,7 @@ const mostra = (valor: number) =>
 async function abrirSala(dados: Partial<Lote> = {}) {
   const servidor = {
     maiorLance: 1000,
+    liderId: 2,
     consultas: 0,
     segurar: false,
     soltar: () => {},
@@ -22,7 +23,7 @@ async function abrirSala(dados: Partial<Lote> = {}) {
     if (url.pathname.endsWith('/lances')) return resposta([])
     servidor.consultas++
     // O corpo é montado na chegada do pedido: uma resposta presa fica com o dado antigo.
-    const corpo = resposta(umLote({ maiorLance: servidor.maiorLance, liderId: 2, ...dados }))
+    const corpo = resposta(umLote({ maiorLance: servidor.maiorLance, liderId: servidor.liderId, ...dados }))
     if (!servidor.segurar) return corpo
     return new Promise<Response>((resolver) => (servidor.soltar = () => resolver(corpo)))
   })
@@ -46,6 +47,20 @@ test('conectado: entra no grupo, consulta devagar e atualiza a cada aviso', asyn
   act(avisarLance)
   await passar(0)
   expect(mostra(1100)).toBe(true)
+})
+
+test('quem liderava e foi superado é avisado assim que o lance chega', async () => {
+  localStorage.setItem('arremate83.arrematante', '1')
+  hub.noAr = true
+  const servidor = await abrirSala()
+  servidor.liderId = 1
+  act(avisarLance)
+  await passar(0)
+
+  Object.assign(servidor, { liderId: 2, maiorLance: 1100 })
+  act(avisarLance)
+  await passar(0)
+  expect(screen.getByText('Seu lance foi superado')).toBeTruthy()
 })
 
 test('aviso durante uma consulta faz outra depois dela, sem cancelar', async () => {
