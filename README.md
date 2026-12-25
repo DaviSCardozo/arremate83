@@ -147,7 +147,7 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
       and
           J->>A: POST lance de R$ 51.000
       end
-      Note over A,B: Cada pedido abre a sua transação e lê o maior lance ao chegar (R$ 50.000)
+      Note over A,B: Cada pedido abre a sua transação e<br/>lê o maior lance ao chegar (R$ 50.000)
       A->>B: Maria - SELECT do lote FOR UPDATE
       B-->>A: trava concedida
       A->>B: João - SELECT do lote FOR UPDATE
@@ -158,7 +158,7 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
       A-->>M: 201 aceito
       A-)T: SignalR - o lote mudou (só o id)
       A->>B: João - lê o maior lance (R$ 51.000) e a hora
-      Note over A: Mínimo agora é R$ 52.000. Os R$ 51.000 serviam na chegada
+      Note over A: Mínimo agora é R$ 52.000.<br/>Os R$ 51.000 serviam na chegada
       A-->>J: 409 SuperadoPorOutroLance, lanceMinimo 52000
   ```
 
