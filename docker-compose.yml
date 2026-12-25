@@ -28,6 +28,8 @@ services:
     environment:
       ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       Leilao__ProrrogacaoSegundos: ${PRORROGACAO_SEGUNDOS:-120}
+      # Sem isto, cada healthcheck grava várias linhas no log e esconde os erros.
+      Logging__LogLevel__Microsoft.AspNetCore: Warning
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     depends_on:
