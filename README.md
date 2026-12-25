@@ -2,6 +2,9 @@
 
 Leilão online de veículos e imóveis, com dados fictícios: API em .NET 10, PostgreSQL 16 e front em React.
 
+<!-- Captura da sala de disputa: salvar em docs/sala-de-disputa.png e trocar este comentário por
+![Sala de disputa](docs/sala-de-disputa.png) -->
+
 ## Como rodar
 
 Você precisa só do Docker com o Compose.
@@ -121,6 +124,37 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
   restrição única `(lote_id, valor)` é a segunda proteção.
 - **Regra 4 como fila.** Lances do mesmo lote são avaliados um de cada vez, sobre o resultado do anterior. O segundo é
   aceito se ainda superar o novo maior lance mais o incremento: a maior oferta não se perde.
+
+  Exemplo com maior lance de R$ 50.000 e incremento de R$ 1.000:
+
+  ```mermaid
+  sequenceDiagram
+      actor M as Maria
+      actor J as João
+      participant A as API
+      participant B as PostgreSQL
+      participant T as Telas do lote
+
+      par ao mesmo tempo
+          M->>A: POST lance de R$ 51.000
+      and
+          J->>A: POST lance de R$ 51.000
+      end
+      Note over A,B: Cada pedido abre a sua transação e lê o maior lance ao chegar (R$ 50.000)
+      A->>B: Maria - SELECT do lote FOR UPDATE
+      B-->>A: trava concedida
+      A->>B: João - SELECT do lote FOR UPDATE
+      Note over A,B: João espera na fila
+      A->>B: Maria - lê o maior lance e a hora, e valida
+      A->>B: Maria - INSERT do lance e COMMIT
+      A-->>M: 201 aceito
+      A-)T: SignalR - o lote mudou (só o id)
+      B-->>A: trava liberada para João
+      A->>B: João - lê o maior lance (R$ 51.000) e a hora
+      Note over A: Mínimo agora é R$ 52.000. Os R$ 51.000 serviam na chegada
+      A-->>J: 409 SuperadoPorOutroLance, lanceMinimo 52000
+  ```
+
 - **409 e 422.** `409` é só para quem perdeu a vez: o valor servia quando o pedido chegou e deixou de servir na fila
   (ou o banco barrou um valor repetido). `422` é recusa pelas regras: lote não aberto ou encerrado, o maior lance já é
   da pessoa, valor que já chegou abaixo do mínimo ou arrematante inexistente. As duas respostas trazem `codigo` e
@@ -134,7 +168,7 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 
 ## Limitações
 
-- Não há login: o `arrematanteId` enviado é aceito como verdadeiro.
+- Não há login: o `arrematanteId` enviado é aceito como verdadeiro, e qualquer pessoa também pode criar lotes.
 - A API exige encerramento pelo menos 1 segundo depois da abertura.
 - Os avisos do SignalR ficam na memória de uma instância; com várias, seria preciso um backplane (Redis, por exemplo).
 
