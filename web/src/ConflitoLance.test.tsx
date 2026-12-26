@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { abrir, resposta, umLote } from './apoio-testes'
 
 test('no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia sozinho', async () => {
@@ -51,4 +51,41 @@ test('no 422 por valor preenche o campo com o mínimo informado pela API', async
   expect(screen.getByRole('alert').textContent).toMatch(
     /^O valor mudou\. Próximo lance: R\$\s1\.500,00\. Confira e confirme de novo\.$/,
   )
+})
+
+test('envio sem resposta: mostra a mensagem, mantém o valor e não repete', async () => {
+  vi.useFakeTimers()
+  const passar = (milissegundos: number) => act(() => vi.advanceTimersByTimeAsync(milissegundos))
+  // O prazo do envio vence quando o teste mandar.
+  const prazo = new AbortController()
+  const limite = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(prazo.signal)
+  localStorage.setItem('arremate83.arrematante', '1')
+  let envios = 0
+  abrir('/lotes/7', (url, opcoes) => {
+    if (opcoes?.method === 'POST') {
+      envios++
+      return new Promise<Response>((_, rejeitar) =>
+        opcoes.signal?.addEventListener('abort', () => rejeitar(opcoes.signal!.reason)),
+      )
+    }
+    return resposta(url.pathname.endsWith('/lances') ? [] : umLote())
+  })
+  await passar(0)
+
+  const campo = screen.getByLabelText<HTMLInputElement>(/Valor do lance/)
+  fireEvent.change(campo, { target: { value: '1.000' } })
+  fireEvent.click(screen.getByRole('button', { name: /^DAR LANCE/ }))
+  const confirmar = screen.getByRole('button', { name: 'Confirmar lance' })
+  fireEvent.click(confirmar)
+  fireEvent.click(confirmar)
+  fireEvent.click(confirmar)
+  expect(limite).toHaveBeenCalledWith(15_000)
+
+  prazo.abort()
+  await passar(60_000)
+  expect(screen.getByRole('alert').textContent).toMatch(/^Não foi possível confirmar se o lance foi registrado\./)
+  expect(campo.value).toBe('1.000')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(envios).toBe(1)
+  limite.mockRestore()
 })
