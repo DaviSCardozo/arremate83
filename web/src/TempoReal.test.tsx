@@ -125,3 +125,16 @@ test('conectado e com o cronômetro zerado, volta aos 3 s: o encerramento não g
   await passar(6_000)
   expect(servidor.consultas).toBeGreaterThanOrEqual(noZero + 2)
 })
+
+test.each([
+  ['LoteNaoEncontrado', 404, 1],
+  ['ErroInterno', 500, 11],
+])('%s (%i): em 30 s o lote é consultado %i vez(es)', async (codigo, status, esperadas) => {
+  let consultas = 0
+  abrir('/lotes/7', (url) => {
+    if (!url.pathname.endsWith('/lances')) consultas++
+    return resposta({ codigo }, status)
+  })
+  await passar(30_000)
+  expect(consultas).toBe(esperadas)
+})

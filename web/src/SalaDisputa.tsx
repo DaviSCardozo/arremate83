@@ -6,6 +6,10 @@ import { FormularioLance } from './FormularioLance'
 import { useAvisoDoLote, useConsulta, useRelogio } from './ganchos'
 import { agio, contagem, dataHora, NOME_DO_TIPO, reais, rotuloDoValor } from './util'
 
+// Não adianta consultar de novo: o lote não existe.
+const loteInexistente = (erro: unknown) =>
+  erro instanceof ErroApi && ['LoteNaoEncontrado', 'NaoEncontrado', 'EntradaInvalida'].includes(erro.codigo)
+
 export function SalaDisputa({ selecao }: { selecao: Selecao }) {
   const id = useParams().id!
   const filtros: string = useLocation().state?.filtros ?? ''
@@ -19,6 +23,7 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
     false,
     // Conectado, o lance chega por aviso. O encerramento não gera aviso: no zero, volta aos 3 s.
     ({ lote }) => (conectado.current && !contagem(lote).zerado ? 15_000 : 3000),
+    loteInexistente,
   )
   // Ao conectar (ou reconectar) e ao cair, consulta na hora.
   useAvisoDoLote(dados?.lote.id, avisar, (agora) => {
@@ -34,8 +39,7 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
 
   const nomeDe = (arrematanteId: number | null) =>
     selecao.arrematantes.find((a) => a.id === arrematanteId)?.nome ?? `arrematante ${arrematanteId}`
-  const inexistente =
-    erro instanceof ErroApi && ['LoteNaoEncontrado', 'NaoEncontrado', 'EntradaInvalida'].includes(erro.codigo)
+  const inexistente = loteInexistente(erro)
 
   const voltar = `/${filtros}`
 

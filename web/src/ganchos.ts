@@ -9,12 +9,14 @@ const LIMITE = 10_000
  * Cada consulta cancela a anterior, então resposta antiga não sobrescreve a nova.
  * avisar() não cancela: se há consulta em andamento, faz outra logo depois dela. Assim uma
  * rajada de avisos não fica cancelando consultas sem nunca atualizar a tela.
+ * Erro que desistirCom() reconhece não agenda nova consulta.
  */
 export function useConsulta<T>(
   chave: string,
   buscar: (signal: AbortSignal) => Promise<T>,
   soAteConseguir = false,
   intervaloDe: (dados: T) => number = () => INTERVALO,
+  desistirCom: (erro: unknown) => boolean = () => false,
 ) {
   const [estado, setEstado] = useState<{ chave: string; dados?: T; erro?: unknown }>({ chave })
   const buscarAtual = useRef(buscar)
@@ -51,6 +53,7 @@ export function useConsulta<T>(
       } catch (erro) {
         if (atual !== controle || encerrado) return
         setEstado((anterior) => ({ chave, erro, dados: anterior.chave === chave ? anterior.dados : undefined }))
+        if (desistirCom(erro)) return
       } finally {
         clearTimeout(limite)
       }
