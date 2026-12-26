@@ -26,7 +26,7 @@ const lote = await pedir('/lotes', {
   encerramento: new Date(Date.now() + 600_000).toISOString(),
 })
 
-console.log(`\nAbra a sala: http://localhost:${process.env.WEB_PORT}/lotes/${lote.id}`)
+console.log(`\nAbra a sala: http://127.0.0.1:${process.env.WEB_PORT}/lotes/${lote.id}`)
 console.log('Os lances começam em 10 s...\n')
 await new Promise((resolver) => setTimeout(resolver, 10_000))
 
