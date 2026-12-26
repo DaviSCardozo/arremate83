@@ -15,5 +15,8 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose run --rm --build testes-api
       - run: docker compose run --rm --build testes-web
-      # Confere os tipos e gera o build de produção do front.
-      - run: docker compose build web
+      # Confere os tipos, gera o build de produção do front e sobe a pilha inteira.
+      - run: docker compose up -d --build --wait
+      # Pelo site: passa pelo nginx, pela API e pelo banco.
+      - run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null http://127.0.0.1:8083/api/lotes
+      - run: docker compose exec -T db psql -U leilao -d arremate83 -v ON_ERROR_STOP=1 < consultas.sql
