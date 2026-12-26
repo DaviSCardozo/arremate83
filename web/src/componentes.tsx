@@ -43,7 +43,7 @@ export function Cabecalho({ arrematantes, arrematante, escolher, falhou, voltar,
         <label className="ml-auto flex flex-col text-xs text-text-secondary sm:flex-row sm:items-center sm:gap-2 sm:text-sm">
           Dar lances como:
           <select
-            className="min-h-11 w-36 rounded-lg border border-border-subtle bg-surface px-2 text-sm text-text-primary sm:w-44"
+            className="min-h-11 w-36 rounded-lg border border-border-field bg-surface px-2 text-sm text-text-primary sm:w-44"
             value={arrematante?.id ?? ''}
             name="arrematante"
             onChange={(e) => escolher(e.target.value)}

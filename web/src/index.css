@@ -9,6 +9,8 @@
   --color-surface: #131d3a;
   --color-surface-hover: #1b284d;
   --color-border-subtle: #243256;
+  /* Borda de campo: 3:1 ou mais contra canvas (3,86) e surface (3,49), WCAG 1.4.11. */
+  --color-border-field: #64748b;
   --color-brand-gold: #f5b800;
   --color-brand-gold-hover: #dfa700;
   --color-text-primary: #ffffff;

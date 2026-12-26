@@ -194,7 +194,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
             onChange={(e) => preencher(e.target.value)}
             aria-invalid={erroDoCampo !== ''}
             aria-describedby="erros-do-lance"
-            className="min-h-11 w-full rounded-lg border border-border-subtle bg-canvas px-3 tabular-nums disabled:opacity-50"
+            className="min-h-11 w-full rounded-lg border border-border-field bg-canvas px-3 tabular-nums disabled:opacity-50"
           />
         </fieldset>
         <div id="erros-do-lance" role="alert" className="text-sm font-semibold text-red-300">
