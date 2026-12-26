@@ -14,6 +14,15 @@ const FALTA_ARREMATANTE = 'Escolha quem vai dar o lance antes de continuar.'
 
 type Pedido = { arrematante: Arrematante; valor: number }
 
+// Erros cuja mensagem pede outro lance: com o lote encerrado, não há onde fazê-lo.
+const PEDEM_NOVO_LANCE = [
+  'SuperadoPorOutroLance',
+  'ValorAbaixoDoMinimo',
+  'ArrematanteNaoEncontrado',
+  'EntradaInvalida',
+  'RequisicaoRecusada',
+]
+
 // A decisão é sempre pelo "codigo" do Problem Details, nunca pelo texto.
 function mensagemDoErro(erro: unknown) {
   const codigo = erro instanceof ErroApi ? erro.codigo : ''
@@ -48,6 +57,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   const [texto, setTexto] = useState('')
   const [erroDoValor, setErroDoValor] = useState('')
   const [erroDaApi, setErroDaApi] = useState('')
+  const [pedeNovoLance, setPedeNovoLance] = useState(false)
   const [pedido, setPedido] = useState<Pedido | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [recibo, setRecibo] = useState<(LanceAceito & { nome: string }) | null>(null)
@@ -117,6 +127,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
       // Só preenche o campo: o novo lance sempre depende de outra confirmação da pessoa.
       if (porValor && erro.lanceMinimo !== undefined) setTexto(escreverValor(erro.lanceMinimo))
       setErroDaApi(mensagemDoErro(erro))
+      setPedeNovoLance(erro instanceof ErroApi && PEDEM_NOVO_LANCE.includes(erro.codigo))
     }
     setPedido(null)
     setEnviando(false)
@@ -147,7 +158,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
 
       {!correndo && erroDaApi && (
         <p role="alert" className="rounded-xl border border-red-500 bg-surface p-3 text-sm font-semibold text-red-300">
-          {erroDaApi}
+          {pedeNovoLance ? 'O lote encerrou e seu lance não foi registrado.' : erroDaApi}
         </p>
       )}
 

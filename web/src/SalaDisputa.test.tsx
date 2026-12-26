@@ -190,3 +190,19 @@ test('lote encerra com o lance em envio: o recibo do lance aceito aparece', asyn
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('form', { name: 'Dar lance' })).toBeNull()
 })
+
+test.each([
+  ['SuperadoPorOutroLance', 'antes'],
+  ['SuperadoPorOutroLance', 'depois'],
+  ['ValorAbaixoDoMinimo', 'antes'],
+  ['ArrematanteNaoEncontrado', 'antes'],
+  ['EntradaInvalida', 'antes'],
+  ['RequisicaoRecusada', 'antes'],
+])('%s recebido %s do fim: lote encerrado não pede outro lance', async (codigo, quando) => {
+  const { pessoa, encerrar } = await confirmarAntesDoFim(() => resposta({ codigo, lanceMinimo: 1100 }, 409))
+  if (quando === 'depois') await encerrar()
+  await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
+  if (quando === 'antes') await encerrar()
+
+  expect((await screen.findByRole('alert')).textContent).toBe('O lote encerrou e seu lance não foi registrado.')
+})
