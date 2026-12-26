@@ -26,7 +26,9 @@ services:
       context: ./api
       target: api
     environment:
-      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      # Pool de 30: cada lance na fila da trava segura uma conexão. O padrão do Npgsql é 100, o mesmo max_connections
+      # do PostgreSQL; com 30, o excedente espera no pool e sobra conexão para o psql.
+      ConnectionStrings__Leilao: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable;Maximum Pool Size=30
       Leilao__ProrrogacaoSegundos: ${PRORROGACAO_SEGUNDOS:-120}
       # Sem isto, cada healthcheck grava várias linhas no log e esconde os erros.
       Logging__LogLevel__Microsoft.AspNetCore: Warning
