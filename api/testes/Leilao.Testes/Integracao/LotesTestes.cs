@@ -39,6 +39,10 @@ public class LotesTestes(ApiFixture api)
     [InlineData("""{"tipo":"VEICULO","titulo":"a\u0000b","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
     [InlineData("""{"tipo":"VEICULO","titulo":"x","descricao":"\u0000","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
     [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":1,"incrementoMinimo":1,"abertura":"2030-01-01T10:00:00.0000000Z","encerramento":"2030-01-01T10:00:00.0000001Z"}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":"1","incrementoMinimo":1,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":999999999999.99,"incrementoMinimo":0.01,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":79228162514264337593543950335,"incrementoMinimo":79228162514264337593543950335,"abertura":"2030-01-01T10:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
+    [InlineData("""{"tipo":"VEICULO","titulo":"x","valorInicial":1,"incrementoMinimo":1,"abertura":"0001-01-01T00:00:00Z","encerramento":"2030-01-02T10:00:00Z"}""")]
     [InlineData("isto não é JSON")]
     public async Task Recusa_lote_malformado(string corpo)
     {

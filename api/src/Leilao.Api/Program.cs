@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Leilao.Api;
 using Leilao.Dados;
 using Npgsql;
@@ -25,7 +26,9 @@ builder.Services
         mensagens.SetMissingRequestBodyRequiredValueAccessor(() => "Envie os dados em JSON no corpo do pedido.");
         mensagens.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"O valor '{valor}' não é válido para {campo}.");
         mensagens.SetNonPropertyAttemptedValueIsInvalidAccessor(valor => $"O valor '{valor}' não é válido.");
-    });
+    })
+    // Número é número: "1000", entre aspas, é recusado.
+    .AddJsonOptions(opcoes => opcoes.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddSignalR();
 builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = Erros.CompletarCodigo);
 builder.Services.AddSwaggerGen();

@@ -33,6 +33,15 @@ public sealed record NovoLoteRequisicao(
             yield return new ValidationResult(
                 "O encerramento deve ser em no máximo 5 anos.", [nameof(Encerramento)]);
 
+        if (Abertura < DateTimeOffset.UtcNow.AddYears(-5))
+            yield return new ValidationResult(
+                "A abertura deve ser há no máximo 5 anos.", [nameof(Abertura)]);
+
+        // Acima do teto, o lote aceitaria o primeiro lance e nenhum outro.
+        if (!new ValorMonetarioAttribute().IsValid(ValorInicial + IncrementoMinimo))
+            yield return new ValidationResult(
+                "O valor inicial somado ao incremento deve ser menor que um trilhão.", [nameof(ValorInicial)]);
+
         // O PostgreSQL não aceita o caractere nulo em texto.
         if (Titulo.Contains('\0') || Descricao?.Contains('\0') == true)
             yield return new ValidationResult(
