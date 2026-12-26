@@ -44,6 +44,60 @@ tempo medida, de centésimos de milissegundo, é do tamanho da variação entre 
 
 O lote 6 é da carga: tem 10 lances, gravados juntos. Um lote com os lances espalhados pela tabela leria mais páginas.
 
+## EXPLAIN (ANALYZE, BUFFERS): consulta 5 (suspeitos)
+
+Saída num banco recém-carregado, antes de qualquer `ANALYZE`:
+
+```text
+                                                                                         QUERY PLAN                                                                                          
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=143.37..143.55 rows=75 width=608) (actual time=1.692..1.695 rows=1 loops=1)
+   Sort Key: (((janelas.inicio AT TIME ZONE 'America/Sao_Paulo'::text))::timestamp(0) without time zone)
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=14 read=4 dirtied=3
+   ->  Hash Join  (cost=25.91..141.03 rows=75 width=608) (actual time=1.638..1.643 rows=1 loops=1)
+         Hash Cond: (janelas.arrematante_id = a.id)
+         Buffers: shared hit=11 read=4 dirtied=3
+         ->  Hash Join  (cost=13.21..127.09 rows=110 width=342) (actual time=1.303..1.306 rows=1 loops=1)
+               Hash Cond: (janelas.lote_id = l.id)
+               Buffers: shared hit=11 read=3 dirtied=2
+               ->  Unique  (cost=0.74..112.38 rows=176 width=48) (actual time=1.196..1.198 rows=1 loops=1)
+                     Buffers: shared hit=11 read=2 dirtied=1
+                     ->  Incremental Sort  (cost=0.74..110.65 rows=347 width=48) (actual time=1.195..1.197 rows=1 loops=1)
+                           Sort Key: janelas.arrematante_id, janelas.lote_id, ((janelas.fim - janelas.inicio)), janelas.fim
+                           Presorted Key: janelas.arrematante_id, janelas.lote_id
+                           Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                           Buffers: shared hit=11 read=2 dirtied=1
+                           ->  Subquery Scan on janelas  (cost=0.15..101.02 rows=347 width=48) (actual time=0.705..1.058 rows=1 loops=1)
+                                 Filter: ((janelas.fim - janelas.inicio) < '00:01:00'::interval)
+                                 Rows Removed by Filter: 95
+                                 Buffers: shared read=2 dirtied=1
+                                 ->  WindowAgg  (cost=0.15..84.55 rows=1040 width=32) (actual time=0.123..1.044 rows=96 loops=1)
+                                       Buffers: shared read=2 dirtied=1
+                                       ->  Index Only Scan using ix_lances_arrematante_lote_data on lances  (cost=0.15..63.75 rows=1040 width=24) (actual time=0.089..0.141 rows=96 loops=1)
+                                             Heap Fetches: 96
+                                             Buffers: shared read=2 dirtied=1
+               ->  Hash  (cost=11.10..11.10 rows=110 width=326) (actual time=0.072..0.072 rows=20 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared read=1 dirtied=1
+                     ->  Seq Scan on lotes l  (cost=0.00..11.10 rows=110 width=326) (actual time=0.054..0.057 rows=20 loops=1)
+                           Buffers: shared read=1 dirtied=1
+         ->  Hash  (cost=11.20..11.20 rows=120 width=266) (actual time=0.051..0.051 rows=12 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared read=1 dirtied=1
+               ->  Seq Scan on arrematantes a  (cost=0.00..11.20 rows=120 width=266) (actual time=0.033..0.035 rows=12 loops=1)
+                     Buffers: shared read=1 dirtied=1
+ Planning:
+   Buffers: shared hit=258 read=29
+ Planning Time: 4.135 ms
+ Execution Time: 2.083 ms
+(40 rows)
+```
+
+- `Index Only Scan` em `ix_lances_arrematante_lote_data`: já entrega a ordem da janela, e o filtro de 1 min deixa 1 de 96.
+- Sem estatísticas (estima 1.040 lances, são 96) e sem `VACUUM`: `Heap Fetches: 96` mostra que a tabela foi lida.
+- Após `VACUUM ANALYZE`, os 96 lances de uma página viram `Seq Scan` + `Sort`; com volume, usa o índice (tabela abaixo).
+
 ## Outras consultas com 300 mil lances e 3.020 lotes
 
 | Consulta | Índice usado | Tempo |
