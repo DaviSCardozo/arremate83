@@ -18,7 +18,7 @@ export interface Selecao {
 export function Cabecalho({ arrematantes, arrematante, escolher, falhou, voltar, lote }: Selecao & { voltar?: string; lote?: Lote }) {
   const naSala = voltar !== undefined
   return (
-    <header className="sticky top-0 z-10 border-b border-border-subtle bg-canvas">
+    <header className="sticky top-0 z-10 tela-baixa:static border-b border-border-subtle bg-canvas">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-1.5 sm:py-3">
         {naSala && (
           <Link to={voltar} aria-label="Voltar" className="-ml-2 flex size-11 items-center justify-center rounded-lg">

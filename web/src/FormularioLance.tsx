@@ -128,7 +128,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
 
   return (
     <div
-      className={`z-10 space-y-2 ${aberto || !correndo ? 'sticky bottom-0 max-h-[75dvh] overflow-y-auto lg:static lg:max-h-none' : ''} ${className}`}
+      className={`z-10 space-y-2 ${aberto || !correndo ? 'sticky bottom-0 max-h-[75dvh] overflow-y-auto tela-baixa:static tela-baixa:max-h-none lg:static lg:max-h-none' : ''} ${className}`}
     >
       {superado && correndo && (
         <p role="alert" className="rounded-xl border border-red-500 bg-status-urgent/30 p-3 text-sm font-bold">

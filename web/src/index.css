@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Celular deitado (667x375) ou zoom de 400%: o que é fixo cobriria a tela quase toda. */
+@custom-variant tela-baixa (@media (max-height: 480px));
+
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --color-canvas: #0b132b;
