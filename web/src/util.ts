@@ -38,7 +38,7 @@ export const rotuloDoValor = (lote: Lote) =>
 export function agio(lote: Lote) {
   if (lote.maiorLance === null) return null
   const percentual = Math.round((lote.maiorLance / lote.valorInicial - 1) * 100)
-  return `+${percentual}% sobre o inicial`
+  return percentual ? `+${percentual}% sobre o inicial` : null
 }
 
 export const encerraHoje = (lote: Lote) =>

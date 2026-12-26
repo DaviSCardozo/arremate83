@@ -45,3 +45,9 @@ test('lê os filtros da URL e ignora valor que não é opção', async () => {
   expect(api).toHaveBeenCalledWith('/api/lotes?situacao=AGENDADO', expect.anything())
   expect(screen.getByRole('button', { name: 'Agendado' }).getAttribute('aria-pressed')).toBe('true')
 })
+
+test('lance igual ao valor inicial não mostra "+0%"', async () => {
+  abrir('/', () => resposta([umLote({ maiorLance: 1000, liderId: 1, quantidadeLances: 1 })]))
+  expect(await screen.findByRole('heading', { level: 3 })).toBeTruthy()
+  expect(screen.queryByText(/sobre o inicial/)).toBeNull()
+})
