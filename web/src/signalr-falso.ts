@@ -23,8 +23,9 @@ class ConexaoFalsa {
   aoReceber = () => {}
   private aoFechar = () => {}
 
-  on(_: string, acao: () => void) {
-    this.aoReceber = acao
+  // Como no hub da API: só "LoteAtualizado" é emitido e só "Entrar" existe.
+  on(evento: string, acao: () => void) {
+    if (evento === 'LoteAtualizado') this.aoReceber = acao
   }
 
   onclose(acao: () => void) {
@@ -39,7 +40,8 @@ class ConexaoFalsa {
     return Promise.resolve()
   }
 
-  async invoke(_: string, loteId: number) {
+  async invoke(metodo: string, loteId: number) {
+    if (metodo !== 'Entrar') throw new Error(`método desconhecido: ${metodo}`)
     hub.grupos.push(loteId)
   }
 
