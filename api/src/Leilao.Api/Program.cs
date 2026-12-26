@@ -18,7 +18,14 @@ builder.Services.AddSingleton<ArrematantesDados>();
 builder.Services.AddSingleton(servicos => new LancesDados(
     servicos.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromSeconds(prorrogacao)));
 
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers(opcoes =>
+    {
+        var mensagens = opcoes.ModelBindingMessageProvider;
+        mensagens.SetMissingRequestBodyRequiredValueAccessor(() => "Envie os dados em JSON no corpo do pedido.");
+        mensagens.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"O valor '{valor}' não é válido para {campo}.");
+        mensagens.SetNonPropertyAttemptedValueIsInvalidAccessor(valor => $"O valor '{valor}' não é válido.");
+    });
 builder.Services.AddSignalR();
 builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = Erros.CompletarCodigo);
 builder.Services.AddSwaggerGen();

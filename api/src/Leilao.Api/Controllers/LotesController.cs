@@ -6,13 +6,17 @@ using Microsoft.AspNetCore.Mvc;
 namespace Leilao.Api.Controllers;
 
 public sealed record NovoLoteRequisicao(
-    [Required, AllowedValues("VEICULO", "IMOVEL")] string Tipo,
-    [Required, StringLength(150)] string Titulo,
-    [StringLength(2000)] string? Descricao,
+    [Required(ErrorMessage = Mensagens.Obrigatorio)]
+    [AllowedValues("VEICULO", "IMOVEL", ErrorMessage = "{0} deve ser VEICULO ou IMOVEL.")]
+    string Tipo,
+    [Required(ErrorMessage = Mensagens.Obrigatorio), StringLength(150, ErrorMessage = Mensagens.TextoLongo)] string Titulo,
+    [StringLength(2000, ErrorMessage = Mensagens.TextoLongo)] string? Descricao,
     [ValorMonetario] decimal ValorInicial,
     [ValorMonetario] decimal IncrementoMinimo,
-    [Required][property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Abertura,
-    [Required][property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Encerramento) : IValidatableObject
+    [Required(ErrorMessage = Mensagens.Obrigatorio)]
+    [property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Abertura,
+    [Required(ErrorMessage = Mensagens.Obrigatorio)]
+    [property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Encerramento) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -58,8 +62,9 @@ public sealed class LotesController(LotesDados lotes) : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<LoteResumo>>> Listar(
-        [AllowedValues(null, "VEICULO", "IMOVEL")] string? tipo,
-        [AllowedValues(null, "AGENDADO", "ABERTO", "ARREMATADO", "SEM_ARREMATANTE", "ENCERRADO")] string? situacao) =>
+        [AllowedValues(null, "VEICULO", "IMOVEL", ErrorMessage = "Tipo deve ser VEICULO ou IMOVEL.")] string? tipo,
+        [AllowedValues(null, "AGENDADO", "ABERTO", "ARREMATADO", "SEM_ARREMATANTE", "ENCERRADO",
+            ErrorMessage = "Situação desconhecida.")] string? situacao) =>
         Ok(await lotes.ListarAsync(tipo, situacao));
 
     [HttpGet("{id}")]

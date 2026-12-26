@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace Leilao.Api.Controllers;
 
 public sealed record NovoLanceRequisicao(
-    [Required] long? ArrematanteId,
+    [Required(ErrorMessage = Mensagens.Obrigatorio)] long? ArrematanteId,
     [ValorMonetario] decimal Valor);
 
 [ApiController]

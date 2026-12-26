@@ -46,6 +46,11 @@ public class LotesTestes(ApiFixture api)
             "/lotes", new StringContent(corpo, System.Text.Encoding.UTF8, "application/json"));
 
         await ApiFixture.ConferirErroAsync(resposta, HttpStatusCode.BadRequest, "EntradaInvalida");
+
+        // Nem o texto padrão em inglês nem o nome de classes da API.
+        var texto = await resposta.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Leilao.", texto);
+        Assert.DoesNotContain("The ", texto);
     }
 
     [Theory]

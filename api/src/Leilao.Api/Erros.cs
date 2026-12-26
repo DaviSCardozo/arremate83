@@ -19,7 +19,10 @@ public static class Erros
         controller.Erro(StatusCodes.Status404NotFound, "LoteNaoEncontrado", "Lote não encontrado.");
 
     /// <summary>Código dos erros que o próprio ASP.NET gera: validação, rota e falha inesperada.</summary>
-    public static void CompletarCodigo(ProblemDetailsContext contexto) =>
+    public static void CompletarCodigo(ProblemDetailsContext contexto)
+    {
+        if (contexto.ProblemDetails is HttpValidationProblemDetails validacao) Traduzir(validacao);
+
         contexto.ProblemDetails.Extensions.TryAdd("codigo", contexto.ProblemDetails.Status switch
         {
             400 => "EntradaInvalida",
@@ -27,4 +30,18 @@ public static class Erros
             >= 500 => "ErroInterno",
             _ => "RequisicaoRecusada",
         });
+    }
+
+    // O texto padrão do leitor de JSON vem em inglês e cita classes internas da API.
+    private static void Traduzir(HttpValidationProblemDetails validacao)
+    {
+        validacao.Title = "Há dados inválidos no pedido.";
+
+        // Se o JSON não pôde ser lido, "requisicao" (o corpo inteiro) só repete o erro do campo.
+        if (validacao.Errors.Count > 1) validacao.Errors.Remove("requisicao");
+
+        foreach (var (campo, mensagens) in validacao.Errors.ToList())
+            if (mensagens.Any(m => m.Contains("Path: $")))
+                validacao.Errors[campo] = ["Valor ausente ou em formato inválido."];
+    }
 }
