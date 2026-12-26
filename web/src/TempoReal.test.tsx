@@ -138,3 +138,12 @@ test.each([
   await passar(30_000)
   expect(consultas).toBe(esperadas)
 })
+
+test('lote encerrado há mais de 1 min é consultado a cada minuto', async () => {
+  const servidor = await abrirSala({ situacao: 'ARREMATADO', encerramento: new Date(Date.now() - 61_000).toISOString() })
+  const aoAbrir = servidor.consultas
+  await passar(59_000)
+  expect(servidor.consultas).toBe(aoAbrir)
+  await passar(1_000)
+  expect(servidor.consultas).toBe(aoAbrir + 1)
+})

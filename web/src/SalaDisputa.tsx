@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { ErroApi, listarLances, obterLote } from './api'
+import { agoraNoServidor, ErroApi, listarLances, obterLote } from './api'
 import { Cabecalho, Cronometro, Imagem, SeloHoje, type Selecao } from './componentes'
 import { FormularioLance } from './FormularioLance'
 import { useAvisoDoLote, useConsulta, useRelogio } from './ganchos'
@@ -22,7 +22,12 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
     },
     false,
     // Conectado, o lance chega por aviso. O encerramento não gera aviso: no zero, volta aos 3 s.
-    ({ lote }) => (conectado.current && !contagem(lote).zerado ? 15_000 : 3000),
+    ({ lote }) => {
+      const { correndo, zerado } = contagem(lote)
+      // Um lance do último instante ainda pode reabrir o lote. Depois de 1 min, o resultado não muda mais.
+      if (!correndo && agoraNoServidor() - Date.parse(lote.encerramento) > 60_000) return 60_000
+      return conectado.current && !zerado ? 15_000 : 3000
+    },
     loteInexistente,
   )
   // Ao conectar (ou reconectar) e ao cair, consulta na hora.
