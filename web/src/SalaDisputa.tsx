@@ -42,6 +42,14 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
     if (zerado) void atualizar()
   }, [zerado, atualizar])
 
+  const titulo = dados?.lote.titulo
+  useEffect(() => {
+    if (titulo) document.title = `${titulo} | Arremate83`
+    return () => {
+      document.title = 'Arremate83'
+    }
+  }, [titulo])
+
   const nomeDe = (arrematanteId: number | null) =>
     selecao.arrematantes.find((a) => a.id === arrematanteId)?.nome ?? `arrematante ${arrematanteId}`
   const inexistente = loteInexistente(erro)

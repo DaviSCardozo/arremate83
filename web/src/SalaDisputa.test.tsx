@@ -190,6 +190,14 @@ test('outro lance chega com a confirmação aberta: a janela avisa o novo mínim
   expect((await janela.findByRole('alert')).textContent).toMatch(/O lance mínimo agora é R\$\s1\.100,00/)
 })
 
+test('o título da página mostra o lote e volta ao sair', async () => {
+  abrir('/lotes/7', (url) => resposta(url.pathname.endsWith('/7') ? umLote() : []))
+  await screen.findByLabelText(/Valor do lance/)
+  expect(document.title).toBe(`${umLote().titulo} | Arremate83`)
+  await userEvent.click(screen.getByRole('link', { name: 'Voltar' }))
+  expect(document.title).toBe('Arremate83')
+})
+
 test('lote encerra com o lance em envio: o recibo do lance aceito aparece', async () => {
   let aceitar = () => {}
   const { pessoa, encerrar } = await confirmarAntesDoFim(
