@@ -50,7 +50,7 @@ test('conectado: entra no grupo, consulta devagar e atualiza a cada aviso', asyn
 })
 
 test('quem liderava e foi superado é avisado assim que o lance chega', async () => {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   hub.noAr = true
   const servidor = await abrirSala()
   servidor.liderId = 1

@@ -92,7 +92,7 @@ test('lote agendado mostra quando abre e desabilita o formulário', async () => 
 })
 
 test('usa o lanceMinimo da API, sem somar o incremento por conta própria', async () => {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   // De propósito diferente de maiorLance + incremento (1300).
   abrir('/lotes/7', (url) =>
     resposta(url.pathname.endsWith('/lances') ? [] : umLote({ maiorLance: 1200, liderId: 2, lanceMinimo: 1550 })),
@@ -124,7 +124,7 @@ test('lote arrematado mostra "Valor final" na lista e na sala', async () => {
 })
 
 test('lote encerrado mostra só o resultado, com o vencedor no histórico', async () => {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   let lote = umLote({ maiorLance: 1000, liderId: 1, quantidadeLances: 1, lanceMinimo: 1100 })
   const lances = [{ id: 1, arrematanteId: 1, valor: 1000, dataHora: '2026-01-02T15:04:05Z' }]
   abrir('/lotes/7', (url) => resposta(url.pathname.endsWith('/lances') ? lances : lote))
@@ -145,7 +145,7 @@ test('lote encerrado mostra só o resultado, com o vencedor no histórico', asyn
 
 /** Sala do lote 7 com a confirmação aberta. encerrar() faz a consulta trazer o lote arrematado por outra pessoa. */
 async function confirmarAntesDoFim(envio: () => Response | Promise<Response>) {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   let lote = umLote()
   abrir('/lotes/7', (url, opcoes) => {
     if (opcoes?.method === 'POST') return envio()
@@ -176,7 +176,7 @@ test('lote encerra com a confirmação aberta: confirmar mostra o erro', async (
 })
 
 test('outro lance chega com a confirmação aberta: a janela avisa o novo mínimo', async () => {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   let lote = umLote()
   abrir('/lotes/7', (url) => resposta(url.pathname.endsWith('/lances') ? [] : lote))
   const pessoa = userEvent.setup()

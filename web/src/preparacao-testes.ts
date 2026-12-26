@@ -15,7 +15,7 @@ HTMLDialogElement.prototype.close = function () {
 afterEach(() => {
   cleanup()
   reiniciarHub()
-  localStorage.clear()
+  sessionStorage.clear()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })

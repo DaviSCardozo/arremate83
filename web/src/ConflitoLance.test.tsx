@@ -5,7 +5,7 @@ import { abrir, resposta, umLote } from './apoio-testes'
 
 test('no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia sozinho', async () => {
   let conflito = false
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   const api = abrir('/lotes/7', (url, opcoes) => {
     if (opcoes?.method === 'POST') {
       conflito = true
@@ -34,7 +34,7 @@ test('no conflito (409) atualiza o lote, preenche o novo mínimo e não reenvia 
 })
 
 test('no 422 por valor preenche o campo com o mínimo informado pela API', async () => {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   abrir('/lotes/7', (url, opcoes) => {
     if (opcoes?.method === 'POST')
       return resposta({ codigo: 'ValorAbaixoDoMinimo', detail: 'texto qualquer', lanceMinimo: 1500 }, 422)
@@ -57,7 +57,7 @@ test.each([
   ['JaTemOMaiorLance', 1, /^O maior lance já é seu\.$/, null],
   ['SuperadoPorOutroLance', 2, /Próximo lance: R\$\s1\.200,00/, /Próximo lance: R\$\s1\.300,00/],
 ])('%s: a mensagem acompanha os lances seguintes', async (codigo, lider, antes, depois) => {
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   let lote = umLote()
   abrir('/lotes/7', (url, opcoes) => {
     if (opcoes?.method !== 'POST') return resposta(url.pathname.endsWith('/lances') ? [] : lote)
@@ -83,7 +83,7 @@ test('envio sem resposta: mostra a mensagem, mantém o valor e não repete', asy
   // O prazo do envio vence quando o teste mandar.
   const prazo = new AbortController()
   const limite = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(prazo.signal)
-  localStorage.setItem('arremate83.arrematante', '1')
+  sessionStorage.setItem('arremate83.arrematante', '1')
   let envios = 0
   abrir('/lotes/7', (url, opcoes) => {
     if (opcoes?.method === 'POST') {

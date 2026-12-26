@@ -14,7 +14,7 @@ const lideradoPor = (liderId: number, maiorLance: number) => ({
 })
 
 // Marina (1) é quem está escolhida; o Caio (2) disputa com ela.
-beforeEach(() => localStorage.setItem('arremate83.arrematante', '1'))
+beforeEach(() => sessionStorage.setItem('arremate83.arrematante', '1'))
 
 // Voltar para a aba faz a consulta na hora, sem esperar os 3 s.
 const consultar = () => fireEvent(document, new Event('visibilitychange'))

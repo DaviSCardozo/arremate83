@@ -60,7 +60,7 @@ const bloqueado = () => {
 }
 
 test.each([
-  ['o acesso a window.localStorage', () => [vi.spyOn(window, 'localStorage', 'get').mockImplementation(bloqueado)]],
+  ['o acesso a window.sessionStorage', () => [vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(bloqueado)]],
   [
     'getItem e setItem',
     () => [

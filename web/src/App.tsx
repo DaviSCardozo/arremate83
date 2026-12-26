@@ -8,10 +8,11 @@ import { SalaDisputa } from './SalaDisputa'
 
 const CHAVE = 'arremate83.arrematante'
 
+// Por aba (sessionStorage): em duas abas, cada uma mantém a sua pessoa ao recarregar.
 // Armazenamento bloqueado pelo navegador lança até no acesso: a escolha vale só nesta visita.
 function lerEscolhido() {
   try {
-    return localStorage.getItem(CHAVE) ?? ''
+    return sessionStorage.getItem(CHAVE) ?? ''
   } catch {
     return ''
   }
@@ -19,7 +20,7 @@ function lerEscolhido() {
 
 function guardarEscolhido(id: string) {
   try {
-    localStorage.setItem(CHAVE, id)
+    sessionStorage.setItem(CHAVE, id)
   } catch {
     // Sem onde guardar.
   }
