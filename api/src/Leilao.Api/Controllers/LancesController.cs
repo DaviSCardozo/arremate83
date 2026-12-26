@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Leilao.Api;
 using Leilao.Dados;
 using Leilao.Dominio;
 using Microsoft.AspNetCore.Mvc;
