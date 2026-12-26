@@ -210,7 +210,12 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 
 ## Uso de IA
 
-Usei o Claude para analisar o enunciado e escrever a maior parte do código, dos testes e da documentação.
+Usei o Claude para analisar o enunciado, comparar soluções e escrever a maior parte do código, dos testes e da
+documentação. Também pedi auditorias a outras sessões de IA e corrigi ou registrei nas limitações o que considerei
+mais importante.
+
+Meu papel foi definir o escopo e o layout, decidir o que entrava e o que ficava de fora e cobrar a conferência de
+cada etapa contra o enunciado.
 
 Em um experimento fora do repositório, a IA comparou trava, restrição única e controle otimista. Com base nos
 resultados, escolhi a trava.
