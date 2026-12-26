@@ -142,3 +142,51 @@ test('lote encerrado mostra só o resultado, com o vencedor no histórico', asyn
   expect(screen.queryByRole('form', { name: 'Dar lance' })).toBeNull()
   expect(screen.queryByText('Seu lance foi superado')).toBeNull()
 })
+
+/** Sala do lote 7 com a confirmação aberta. encerrar() faz a consulta trazer o lote arrematado por outra pessoa. */
+async function confirmarAntesDoFim(envio: () => Response | Promise<Response>) {
+  localStorage.setItem('arremate83.arrematante', '1')
+  let lote = umLote()
+  abrir('/lotes/7', (url, opcoes) => {
+    if (opcoes?.method === 'POST') return envio()
+    return resposta(url.pathname.endsWith('/lances') ? [] : lote)
+  })
+  const pessoa = userEvent.setup()
+  await pessoa.type(await screen.findByLabelText(/Valor do lance/), '1000')
+  await pessoa.click(screen.getByRole('button', { name: /^DAR LANCE/ }))
+  return {
+    pessoa,
+    encerrar: async () => {
+      lote = umLote({ situacao: 'ARREMATADO', maiorLance: 1100, liderId: 2, quantidadeLances: 2 })
+      fireEvent(document, new Event('visibilitychange'))
+      await screen.findByText(/^Arrematado por Caio Furtado/)
+    },
+  }
+}
+
+test('lote encerra com a confirmação aberta: confirmar mostra o erro', async () => {
+  const { pessoa, encerrar } = await confirmarAntesDoFim(() => resposta({ codigo: 'LoteEncerrado' }, 422))
+  await encerrar()
+
+  await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('O lote já encerrou.')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('form', { name: 'Dar lance' })).toBeNull()
+})
+
+test('lote encerra com o lance em envio: o recibo do lance aceito aparece', async () => {
+  let aceitar = () => {}
+  const { pessoa, encerrar } = await confirmarAntesDoFim(
+    () =>
+      new Promise<Response>((resolver) => {
+        aceitar = () => resolver(resposta({ id: 321, valor: 1000, dataHora: '2026-01-02T15:04:05Z' }, 201))
+      }),
+  )
+  await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
+  await encerrar()
+
+  await act(async () => aceitar())
+  expect(await screen.findByText(/Lance nº 321/)).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('form', { name: 'Dar lance' })).toBeNull()
+})

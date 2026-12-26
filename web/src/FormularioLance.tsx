@@ -61,7 +61,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
 
   const minimo = lote.lanceMinimo
   const valor = lerValor(texto)
-  const { zerado } = contagem(lote)
+  const { zerado, correndo } = contagem(lote)
   const aberto = lote.situacao === 'ABERTO' && !zerado
   const liderando = arrematante !== undefined && arrematante.id === lote.liderId
 
@@ -74,7 +74,8 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   } else if (liderando && lote.maiorLance! > (lideranca?.valor ?? 0)) {
     setLideranca({ arrematanteId: arrematante.id, valor: lote.maiorLance! })
   }
-  if (superado && recibo) setRecibo(null)
+  // Encerrado, o recibo fica: o alerta de superado não aparece para substituí-lo.
+  if (superado && recibo && correndo) setRecibo(null)
 
   const erroDoCampo = erroDoValor === FALTA_ARREMATANTE && arrematante ? '' : erroDoValor
 
@@ -122,11 +123,14 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
     void atualizar()
   }
 
+  // Lote encerrado: só o que ficou por mostrar de um lance (recibo, erro ou confirmação aberta).
+  if (!correndo && !recibo && !erroDaApi && !pedido) return null
+
   return (
     <div
-      className={`z-10 space-y-2 ${aberto ? 'sticky bottom-0 max-h-[75dvh] overflow-y-auto lg:static lg:max-h-none' : ''} ${className}`}
+      className={`z-10 space-y-2 ${aberto || !correndo ? 'sticky bottom-0 max-h-[75dvh] overflow-y-auto lg:static lg:max-h-none' : ''} ${className}`}
     >
-      {superado && (
+      {superado && correndo && (
         <p role="alert" className="rounded-xl border border-red-500 bg-status-urgent/30 p-3 text-sm font-bold">
           Seu lance foi superado
         </p>
@@ -141,7 +145,13 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
         </div>
       )}
 
-      <form
+      {!correndo && erroDaApi && (
+        <p role="alert" className="rounded-xl border border-red-500 bg-surface p-3 text-sm font-semibold text-red-300">
+          {erroDaApi}
+        </p>
+      )}
+
+      {correndo && <form
         onSubmit={revisar}
         noValidate
         aria-label="Dar lance"
@@ -195,7 +205,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
           {valor === null ? 'DAR LANCE' : `DAR LANCE DE ${reais(valor)}`}
         </button>
         <p className="text-center text-xs text-text-muted">Confirmação obrigatória antes de registrar o lance</p>
-      </form>
+      </form>}
 
       {pedido && (
         <Confirmacao

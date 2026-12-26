@@ -160,16 +160,14 @@ export function SalaDisputa({ selecao }: { selecao: Selecao }) {
           </p>
         </div>
 
-        {/* Lote encerrado só mostra o resultado. */}
-        {!encerrado && (
-          <FormularioLance
-            key={lote.id}
-            lote={lote}
-            arrematante={selecao.arrematante}
-            atualizar={atualizar}
-            className="-mx-4 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:mx-0"
-          />
-        )}
+        {/* Fica montado no encerramento, para não perder o resultado de um lance em andamento. */}
+        <FormularioLance
+          key={lote.id}
+          lote={lote}
+          arrematante={selecao.arrematante}
+          atualizar={atualizar}
+          className="-mx-4 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:mx-0"
+        />
       </main>
     </>
   )
