@@ -178,6 +178,20 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 - Arrematantes só entram pela carga.
 - A API exige encerramento pelo menos 1 segundo depois da abertura.
 - Os avisos do SignalR ficam na memória de uma instância; com várias, seria preciso um backplane (Redis, por exemplo).
+  Sem ele, a sala pode levar até 15 s para mostrar um lance recebido por outra instância.
+- Os lotes dividem o mesmo pool de conexões (30 na API do Compose). Se uma transação prender a trava de um lote, os
+  lances na fila seguram conexões; com o pool cheio, lances e leituras de outros lotes também param. Quem espera conexão
+  desiste em 15 s e quem espera a trava, em 30 s, ambos com erro `500`.
+- Lance não pode ser alterado nem apagado: um lance absurdo (um zero a mais, por exemplo) não tem como ser anulado.
+- Um lance dado no último instante pode ainda não estar gravado quando a tela consulta: o lote aparece encerrado e
+  depois volta, prorrogado.
+- Um empate que chega logo depois de o primeiro lance ser gravado recebe `422`, não `409`: o valor já chegou abaixo do
+  mínimo.
+- Os nomes dos arrematantes são públicos: `GET /arrematantes` lista todos, e o histórico mostra quem deu cada lance.
+- A API conecta no banco como superusuário. O gatilho que protege os lances cobre só `UPDATE` e `DELETE`:
+  `TRUNCATE lances` passa, e um superusuário pode desativar o gatilho.
+- Os prazos da carga contam a partir da primeira subida, e com o tempo os lotes abertos encerram. `docker compose down -v`
+  recarrega, mas apaga os lances feitos.
 
 ## O que eu faria diferente com mais tempo
 
