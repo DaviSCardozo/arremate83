@@ -17,6 +17,10 @@ public sealed class LancesController(
 {
     [HttpPost]
     [ProducesResponseType<LanceAceito>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Registrar(long id, NovoLanceRequisicao requisicao)
     {
         var resultado = await lances.RegistrarAsync(id, new Oferta(requisicao.ArrematanteId!.Value, requisicao.Valor));
@@ -46,6 +50,8 @@ public sealed class LancesController(
     }
 
     [HttpGet]
+    [ProducesResponseType<IEnumerable<Lance>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<Lance>>> Listar(long id)
     {
         var historico = await lances.ListarAsync(id);

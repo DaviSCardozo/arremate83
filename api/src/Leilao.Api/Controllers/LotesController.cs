@@ -55,6 +55,7 @@ public sealed class LotesController(LotesDados lotes) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<LoteResumo>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Criar(NovoLoteRequisicao requisicao)
     {
         var id = await lotes.CriarAsync(new NovoLote(
@@ -70,6 +71,8 @@ public sealed class LotesController(LotesDados lotes) : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType<IEnumerable<LoteResumo>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IEnumerable<LoteResumo>>> Listar(
         [AllowedValues(null, "VEICULO", "IMOVEL", ErrorMessage = "Tipo deve ser VEICULO ou IMOVEL.")] string? tipo,
         [AllowedValues(null, "AGENDADO", "ABERTO", "ARREMATADO", "SEM_ARREMATANTE", "ENCERRADO",
@@ -77,6 +80,8 @@ public sealed class LotesController(LotesDados lotes) : ControllerBase
         Ok(await lotes.ListarAsync(tipo, situacao));
 
     [HttpGet("{id}")]
+    [ProducesResponseType<LoteResumo>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LoteResumo>> Obter(long id)
     {
         var lote = await lotes.ObterAsync(id);
