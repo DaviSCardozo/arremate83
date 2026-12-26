@@ -167,11 +167,27 @@ async function confirmarAntesDoFim(envio: () => Response | Promise<Response>) {
 test('lote encerra com a confirmação aberta: confirmar mostra o erro', async () => {
   const { pessoa, encerrar } = await confirmarAntesDoFim(() => resposta({ codigo: 'LoteEncerrado' }, 422))
   await encerrar()
+  expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('O lote já encerrou.')
 
   await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
   expect((await screen.findByRole('alert')).textContent).toBe('O lote já encerrou.')
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('form', { name: 'Dar lance' })).toBeNull()
+})
+
+test('outro lance chega com a confirmação aberta: a janela avisa o novo mínimo', async () => {
+  localStorage.setItem('arremate83.arrematante', '1')
+  let lote = umLote()
+  abrir('/lotes/7', (url) => resposta(url.pathname.endsWith('/lances') ? [] : lote))
+  const pessoa = userEvent.setup()
+  await pessoa.type(await screen.findByLabelText(/Valor do lance/), '1000')
+  await pessoa.click(screen.getByRole('button', { name: /^DAR LANCE/ }))
+  const janela = within(screen.getByRole('dialog'))
+  expect(janela.queryByRole('alert')).toBeNull()
+
+  lote = umLote({ maiorLance: 1000, liderId: 2, quantidadeLances: 1, lanceMinimo: 1100 })
+  fireEvent(document, new Event('visibilitychange'))
+  expect((await janela.findByRole('alert')).textContent).toMatch(/O lance mínimo agora é R\$\s1\.100,00/)
 })
 
 test('lote encerra com o lance em envio: o recibo do lance aceito aparece', async () => {

@@ -223,6 +223,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
           titulo={lote.titulo}
           pedido={pedido}
           minimo={minimo}
+          encerrado={!correndo}
           enviando={enviando}
           cancelar={() => setPedido(null)}
           confirmar={confirmar}
@@ -232,15 +233,22 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   )
 }
 
-function Confirmacao({ titulo, pedido, minimo, enviando, cancelar, confirmar }: {
+function Confirmacao({ titulo, pedido, minimo, encerrado, enviando, cancelar, confirmar }: {
   titulo: string
   pedido: Pedido
   minimo: number
+  encerrado: boolean
   enviando: boolean
   cancelar: () => void
   confirmar: () => void
 }) {
   const janela = useRef<HTMLDialogElement>(null)
+  // Só avisa: quem decide é a API, que pode ter prorrogado o lote.
+  const mudanca = encerrado
+    ? 'O lote já encerrou.'
+    : centavos(pedido.valor) < centavos(minimo)
+      ? `O valor mudou. O lance mínimo agora é ${reais(minimo)}.`
+      : ''
 
   // <dialog> modal: o navegador prende o foco, fecha com Esc e devolve o foco no close().
   // De layout: o close() precisa rodar antes de o React tirar a janela da página.
@@ -281,6 +289,11 @@ function Confirmacao({ titulo, pedido, minimo, enviando, cancelar, confirmar }: 
       {centavos(pedido.valor) * 2 > centavos(minimo) * 3 && (
         <p className="rounded-lg border border-brand-gold p-3 text-sm">
           Atenção: este valor passa de 1,5 vez o lance mínimo ({reais(minimo)}). Confira se não há erro de digitação.
+        </p>
+      )}
+      {mudanca && !enviando && (
+        <p role="alert" className="rounded-lg border border-red-500 p-3 text-sm font-semibold text-red-300">
+          {mudanca}
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
