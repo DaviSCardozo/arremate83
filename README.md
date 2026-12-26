@@ -167,6 +167,8 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
   da pessoa, valor que já chegou abaixo do mínimo ou arrematante inexistente. As duas respostas trazem `codigo` e
   `lanceMinimo`. Entrada malformada é `400` e lote inexistente é `404`. Na tela, o `409` e o valor abaixo do mínimo
   mostram a mesma mensagem ("O valor mudou"), com o próximo lance.
+- **Critérios das consultas.** No ranking (2), empate no total é desfeito por quem levou mais lotes e depois pelo nome. Na
+  média por mês (6), vale o mês do encerramento, no horário de São Paulo.
 - **Situação calculada, não gravada.** A view `lotes_resumo` compara as datas com o relógio do banco: não há coluna
   para ficar desatualizada nem rotina para encerrar lotes.
 - **Prorrogação de 2 minutos (implementada).** Um lance aceito quando faltam 2 minutos ou menos soma 2 minutos ao
@@ -188,7 +190,7 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 - Um lance dado no último instante pode ainda não estar gravado quando a tela consulta: o lote aparece encerrado e
   depois volta, prorrogado.
 - Um empate que chega logo depois de o primeiro lance ser gravado recebe `422`, não `409`: o valor já chegou abaixo do
-  mínimo.
+  mínimo. Com mais de 30 lances ao mesmo tempo, quem espera uma conexão do pool também cai nesse caso.
 - Os nomes dos arrematantes são públicos: `GET /arrematantes` lista todos, e o histórico mostra quem deu cada lance.
 - A API conecta no banco como superusuário. O gatilho que protege os lances cobre só `UPDATE` e `DELETE`:
   `TRUNCATE lances` passa, e um superusuário pode desativar o gatilho.
