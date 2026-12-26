@@ -135,6 +135,24 @@ public class LotesTestes(ApiFixture api)
     }
 
     [Fact]
+    public async Task Conta_os_lances_de_cada_lote_na_lista()
+    {
+        var disputado = await api.CriarLoteAsync();
+        var semLance = await api.CriarLoteAsync();
+        var ana = await api.CriarArrematanteAsync();
+        var bruno = await api.CriarArrematanteAsync();
+        foreach (var (pessoa, valor) in new[] { (ana, 30_000m), (bruno, 30_500m), (ana, 31_000m) })
+            Assert.Equal(HttpStatusCode.Created, (await api.DarLanceAsync(disputado, pessoa, valor)).StatusCode);
+
+        var lista = await api.Cliente.GetFromJsonAsync<JsonElement>("/lotes");
+
+        long Quantidade(long id) => lista.EnumerateArray()
+            .Single(l => l.GetProperty("id").GetInt64() == id).GetProperty("quantidadeLances").GetInt64();
+        Assert.Equal(3, Quantidade(disputado));
+        Assert.Equal(0, Quantidade(semLance));
+    }
+
+    [Fact]
     public async Task Devolve_a_imagem_na_lista_e_no_detalhe()
     {
         var comFoto = await api.CriarLoteAsync();
