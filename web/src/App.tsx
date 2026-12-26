@@ -8,14 +8,31 @@ import { SalaDisputa } from './SalaDisputa'
 
 const CHAVE = 'arremate83.arrematante'
 
+// Armazenamento bloqueado pelo navegador lança até no acesso: a escolha vale só nesta visita.
+function lerEscolhido() {
+  try {
+    return localStorage.getItem(CHAVE) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function guardarEscolhido(id: string) {
+  try {
+    localStorage.setItem(CHAVE, id)
+  } catch {
+    // Sem onde guardar.
+  }
+}
+
 export function App() {
   const { dados, erro } = useConsulta('arrematantes', listarArrematantes, true)
-  const [escolhido, setEscolhido] = useState(() => localStorage.getItem(CHAVE) ?? '')
+  const [escolhido, setEscolhido] = useState(lerEscolhido)
   const selecao: Selecao = {
     arrematantes: dados ?? [],
     arrematante: dados?.find((a) => String(a.id) === escolhido),
     escolher: (id) => {
-      localStorage.setItem(CHAVE, id)
+      guardarEscolhido(id)
       setEscolhido(id)
     },
     falhou: erro != null,

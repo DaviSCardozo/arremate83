@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { abrir, resposta, umLote } from './apoio-testes'
 
 test('carrega, filtra pela URL e mostra a lista vazia', async () => {
@@ -50,4 +50,31 @@ test('lance igual ao valor inicial não mostra "+0%"', async () => {
   abrir('/', () => resposta([umLote({ maiorLance: 1000, liderId: 1, quantidadeLances: 1 })]))
   expect(await screen.findByRole('heading', { level: 3 })).toBeTruthy()
   expect(screen.queryByText(/sobre o inicial/)).toBeNull()
+})
+
+// Roda antes do afterEach global, que ainda usa o armazenamento.
+afterEach(() => void vi.restoreAllMocks())
+
+const bloqueado = () => {
+  throw new DOMException('bloqueado', 'SecurityError')
+}
+
+test.each([
+  ['o acesso a window.localStorage', () => [vi.spyOn(window, 'localStorage', 'get').mockImplementation(bloqueado)]],
+  [
+    'getItem e setItem',
+    () => [
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(bloqueado),
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(bloqueado),
+    ],
+  ],
+])('armazenamento bloqueado (%s): a tela abre e a escolha vale', async (_, bloquear) => {
+  bloquear()
+  abrir('/', () => resposta([umLote()]))
+  expect(await screen.findByRole('heading', { level: 3 })).toBeTruthy()
+
+  const escolha = screen.getByLabelText<HTMLSelectElement>('Dar lances como:')
+  await screen.findByRole('option', { name: 'Marina Alencar' })
+  await userEvent.selectOptions(escolha, '1')
+  expect(escolha.value).toBe('1')
 })
