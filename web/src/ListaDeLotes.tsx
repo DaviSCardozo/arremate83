@@ -63,7 +63,7 @@ export function ListaDeLotes({ selecao }: { selecao: Selecao }) {
                 </span>
               </div>
               <div className="grid gap-4 p-4 sm:grid-cols-2">
-                <Imagem lote={destaque} className="aspect-video rounded-lg sm:aspect-auto sm:h-full" />
+                <Imagem lote={destaque} className="aspect-video rounded-lg sm:aspect-auto sm:h-full lg:object-contain" />
                 <div className="min-w-0 space-y-3">
                   <h2 className="text-xl font-bold break-words">{destaque.titulo}</h2>
                   <div>
