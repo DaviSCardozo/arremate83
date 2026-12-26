@@ -13,6 +13,6 @@ ENTRYPOINT ["npm", "test"]
 FROM codigo AS publicado
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:alpine AS web
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS web
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=publicado /web/dist /usr/share/nginx/html
