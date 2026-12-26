@@ -176,6 +176,8 @@ Get-Content consultas.sql -Raw | docker compose exec -T db psql -U leilao -d arr
 
 - Não há login: o `arrematanteId` enviado é aceito como verdadeiro, e qualquer pessoa também pode criar lotes.
 - Arrematantes só entram pela carga.
+- Foi feito para rodar na própria máquina: não há HTTPS, limite de requisições nem cabeçalhos de segurança, como CSP e
+  `X-Frame-Options`.
 - A API exige encerramento pelo menos 1 segundo depois da abertura.
 - Os avisos do SignalR ficam na memória de uma instância; com várias, seria preciso um backplane (Redis, por exemplo).
   Sem ele, a sala pode levar até 15 s para mostrar um lance recebido por outra instância.
