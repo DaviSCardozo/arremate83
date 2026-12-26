@@ -24,18 +24,17 @@ const PEDEM_NOVO_LANCE = [
 ]
 
 // A decisão é sempre pelo "codigo" do Problem Details, nunca pelo texto.
-function mensagemDoErro(erro: unknown) {
-  const codigo = erro instanceof ErroApi ? erro.codigo : ''
+// "minimo" é o do lote agora: a disputa continua enquanto a mensagem está na tela.
+function mensagemDoErro(erro: unknown, minimo: number) {
+  const { codigo, lanceMinimo = minimo } = erro instanceof ErroApi ? erro : { codigo: '' }
   switch (codigo) {
     // Nos dois casos, para quem ofertou, a notícia é a mesma: o valor mudou.
     case 'SuperadoPorOutroLance':
-    case 'ValorAbaixoDoMinimo': {
-      const { lanceMinimo } = erro as ErroApi
-      const proximo = lanceMinimo === undefined ? '' : ` Próximo lance: ${reais(lanceMinimo)}.`
-      return `O valor mudou.${proximo} Confira e confirme de novo.`
-    }
+    case 'ValorAbaixoDoMinimo':
+      return `O valor mudou. Próximo lance: ${reais(Math.max(lanceMinimo, minimo))}. Confira e confirme de novo.`
     case 'JaTemOMaiorLance':
-      return 'O maior lance já é seu.'
+      // Mínimo maior que o da resposta: alguém já cobriu, e a frase deixou de valer.
+      return minimo > lanceMinimo ? '' : 'O maior lance já é seu.'
     case 'LoteEncerrado':
       return 'O lote já encerrou.'
     case 'LoteAindaNaoAberto':
@@ -56,8 +55,7 @@ function mensagemDoErro(erro: unknown) {
 export function FormularioLance({ lote, arrematante, atualizar, className = '' }: Propriedades) {
   const [texto, setTexto] = useState('')
   const [erroDoValor, setErroDoValor] = useState('')
-  const [erroDaApi, setErroDaApi] = useState('')
-  const [pedeNovoLance, setPedeNovoLance] = useState(false)
+  const [falha, setFalha] = useState<unknown>(null)
   const [pedido, setPedido] = useState<Pedido | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [recibo, setRecibo] = useState<(LanceAceito & { nome: string }) | null>(null)
@@ -70,6 +68,8 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   }, [recibo])
 
   const minimo = lote.lanceMinimo
+  const erroDaApi = falha === null ? '' : mensagemDoErro(falha, minimo)
+  const pedeNovoLance = falha instanceof ErroApi && PEDEM_NOVO_LANCE.includes(falha.codigo)
   const valor = lerValor(texto)
   const { zerado, correndo } = contagem(lote)
   const aberto = lote.situacao === 'ABERTO' && !zerado
@@ -98,12 +98,12 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
   function preencher(novo: string) {
     setTexto(novo)
     setErroDoValor('')
-    setErroDaApi('')
+    setFalha(null)
   }
 
   function revisar(evento: FormEvent) {
     evento.preventDefault()
-    setErroDaApi('')
+    setFalha(null)
     if (!aberto || liderando) return
     if (!arrematante) return setErroDoValor(FALTA_ARREMATANTE)
     if (valor === null) return setErroDoValor('Digite um valor em reais, como 30500 ou 30.500,00.')
@@ -126,8 +126,7 @@ export function FormularioLance({ lote, arrematante, atualizar, className = '' }
         erro instanceof ErroApi && ['SuperadoPorOutroLance', 'ValorAbaixoDoMinimo'].includes(erro.codigo)
       // Só preenche o campo: o novo lance sempre depende de outra confirmação da pessoa.
       if (porValor && erro.lanceMinimo !== undefined) setTexto(escreverValor(erro.lanceMinimo))
-      setErroDaApi(mensagemDoErro(erro))
-      setPedeNovoLance(erro instanceof ErroApi && PEDEM_NOVO_LANCE.includes(erro.codigo))
+      setFalha(erro)
     }
     setPedido(null)
     setEnviando(false)

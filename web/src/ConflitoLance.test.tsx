@@ -53,6 +53,30 @@ test('no 422 por valor preenche o campo com o mínimo informado pela API', async
   )
 })
 
+test.each([
+  ['JaTemOMaiorLance', 1, /^O maior lance já é seu\.$/, null],
+  ['SuperadoPorOutroLance', 2, /Próximo lance: R\$\s1\.200,00/, /Próximo lance: R\$\s1\.300,00/],
+])('%s: a mensagem acompanha os lances seguintes', async (codigo, lider, antes, depois) => {
+  localStorage.setItem('arremate83.arrematante', '1')
+  let lote = umLote()
+  abrir('/lotes/7', (url, opcoes) => {
+    if (opcoes?.method !== 'POST') return resposta(url.pathname.endsWith('/lances') ? [] : lote)
+    lote = umLote({ maiorLance: 1100, liderId: lider, quantidadeLances: 1, lanceMinimo: 1200 })
+    return resposta({ codigo, lanceMinimo: 1200 }, 422)
+  })
+  const pessoa = userEvent.setup()
+  await pessoa.type(await screen.findByLabelText(/Valor do lance/), '1000')
+  await pessoa.click(screen.getByRole('button', { name: /^DAR LANCE/ }))
+  await pessoa.click(screen.getByRole('button', { name: 'Confirmar lance' }))
+  expect(await screen.findByText(antes)).toBeTruthy()
+
+  // Outra pessoa dá mais um lance com a mensagem na tela.
+  lote = umLote({ maiorLance: 1200, liderId: 2, quantidadeLances: 2, lanceMinimo: 1300 })
+  fireEvent(document, new Event('visibilitychange'))
+  await waitFor(() => expect(screen.queryByText(antes)).toBeNull())
+  if (depois) expect(screen.getByText(depois)).toBeTruthy()
+})
+
 test('envio sem resposta: mostra a mensagem, mantém o valor e não repete', async () => {
   vi.useFakeTimers()
   const passar = (milissegundos: number) => act(() => vi.advanceTimersByTimeAsync(milissegundos))
