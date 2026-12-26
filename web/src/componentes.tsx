@@ -75,8 +75,9 @@ export function Imagem({ lote, className = 'aspect-video' }: { lote: Pick<Lote, 
         alt=""
         width={320}
         height={180}
-        // contain: a foto ou o desenho nunca são cortados; o fundo repete o do SVG.
-        className={`w-full bg-surface-hover object-contain ${className}`}
+        // cover: a imagem preenche a moldura e pode perder as bordas. Quem não pode cortar passa
+        // object-contain em className (o destaque, em tela larga); o fundo repete o do SVG.
+        className={`w-full bg-surface-hover object-cover ${className}`}
       />
       <figcaption className="absolute right-2 bottom-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-text-secondary">
         {foto ? 'Imagem meramente ilustrativa' : 'Imagem ilustrativa'}
