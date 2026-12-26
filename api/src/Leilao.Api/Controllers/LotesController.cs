@@ -8,7 +8,7 @@ namespace Leilao.Api.Controllers;
 public sealed record NovoLoteRequisicao(
     [Required, AllowedValues("VEICULO", "IMOVEL")] string Tipo,
     [Required, StringLength(150)] string Titulo,
-    string? Descricao,
+    [StringLength(2000)] string? Descricao,
     [ValorMonetario] decimal ValorInicial,
     [ValorMonetario] decimal IncrementoMinimo,
     [Required][property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset? Abertura,
@@ -24,6 +24,10 @@ public sealed record NovoLoteRequisicao(
         if (Encerramento <= DateTimeOffset.UtcNow)
             yield return new ValidationResult(
                 "O encerramento deve estar no futuro.", [nameof(Encerramento)]);
+
+        if (Encerramento > DateTimeOffset.UtcNow.AddYears(5))
+            yield return new ValidationResult(
+                "O encerramento deve ser em no máximo 5 anos.", [nameof(Encerramento)]);
 
         // O PostgreSQL não aceita o caractere nulo em texto.
         if (Titulo.Contains('\0') || Descricao?.Contains('\0') == true)

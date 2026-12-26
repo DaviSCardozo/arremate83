@@ -70,6 +70,51 @@ public class LotesTestes(ApiFixture api)
         Assert.Contains("futuro", problema.GetProperty("errors").GetProperty("Encerramento")[0].GetString());
     }
 
+    [Theory]
+    [InlineData(2000, HttpStatusCode.Created)]
+    [InlineData(2001, HttpStatusCode.BadRequest)]
+    public async Task Limita_a_descricao_a_2000_caracteres(int tamanho, HttpStatusCode esperado)
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var resposta = await api.Cliente.PostAsJsonAsync("/lotes", new
+        {
+            tipo = "VEICULO",
+            titulo = "Sedan",
+            descricao = new string('a', tamanho),
+            valorInicial = 1,
+            incrementoMinimo = 1,
+            abertura = agora,
+            encerramento = agora.AddDays(1),
+        });
+
+        await ConferirLimiteAsync(resposta, esperado, "Descricao");
+    }
+
+    // O "agora" do servidor é posterior ao daqui: 5 anos exatos ficam dentro do limite.
+    [Theory]
+    [InlineData(0, HttpStatusCode.Created)]
+    [InlineData(1, HttpStatusCode.BadRequest)]
+    public async Task Limita_o_encerramento_a_5_anos(int minutosAlem, HttpStatusCode esperado)
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var resposta = await CriarPelaApiAsync(
+            agora.ToString("O"), agora.AddYears(5).AddMinutes(minutosAlem).ToString("O"));
+
+        await ConferirLimiteAsync(resposta, esperado, "Encerramento");
+    }
+
+    private static async Task ConferirLimiteAsync(HttpResponseMessage resposta, HttpStatusCode esperado, string campo)
+    {
+        if (esperado == HttpStatusCode.Created)
+        {
+            Assert.Equal(esperado, resposta.StatusCode);
+            return;
+        }
+
+        var problema = await ApiFixture.ConferirErroAsync(resposta, esperado, "EntradaInvalida");
+        Assert.True(problema.GetProperty("errors").TryGetProperty(campo, out _));
+    }
+
     [Fact]
     public async Task Informa_o_lance_minimo_na_lista_e_no_detalhe()
     {
