@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Dapper;
+using Npgsql;
 
 namespace Leilao.Testes.Integracao;
 
@@ -111,6 +112,35 @@ public class LancesTestes(ApiFixture api)
             await api.CriarLoteAsync(), await api.CriarArrematanteAsync(), 31_234.56m);
 
         await ApiFixture.ConferirErroAsync(resposta, HttpStatusCode.Conflict, "SuperadoPorOutroLance", 30_000);
+    }
+
+    [Fact]
+    public async Task O_banco_recusa_o_mesmo_valor_duas_vezes_no_lote()
+    {
+        const string inserir = "INSERT INTO lances (lote_id, arrematante_id, valor) VALUES (@lote, @pessoa, 30000)";
+        var parametros = new { lote = await api.CriarLoteAsync(), pessoa = await api.CriarArrematanteAsync() };
+        await using var conexao = await api.Banco.OpenConnectionAsync();
+        await conexao.ExecuteAsync(inserir, parametros);
+
+        var erro = await Assert.ThrowsAsync<PostgresException>(() => conexao.ExecuteAsync(inserir, parametros));
+
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, erro.SqlState);
+        Assert.Equal("uq_lances_lote_valor", erro.ConstraintName);
+    }
+
+    [Theory]
+    [InlineData("UPDATE lances SET valor = valor + 1 WHERE lote_id = @lote")]
+    [InlineData("DELETE FROM lances WHERE lote_id = @lote")]
+    public async Task O_banco_nao_deixa_alterar_nem_apagar_lance(string comando)
+    {
+        var lote = await api.CriarLoteAsync();
+        await LerAsync(
+            await api.DarLanceAsync(lote, await api.CriarArrematanteAsync(), 30_000), HttpStatusCode.Created);
+        await using var conexao = await api.Banco.OpenConnectionAsync();
+
+        var erro = await Assert.ThrowsAsync<PostgresException>(() => conexao.ExecuteAsync(comando, new { lote }));
+
+        Assert.Equal("Lances não podem ser alterados nem apagados.", erro.MessageText);
     }
 
     [Fact]
